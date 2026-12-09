@@ -54,6 +54,10 @@ const Feedback = () => {
                 body: JSON.stringify(contactFormData),
             })
             responseStatus = response.status
+            if (responseStatus === 429) {
+                setStatus('rate-limited')
+                return
+            }
             if (!response.ok) {
                 if (response.status >= 500) {
                     throw new Error(`Feedback request failed with status ${response.status}`)
@@ -76,11 +80,13 @@ const Feedback = () => {
             }
             setStatus('error')
         } finally {
-            setContactFormData({
-                title: '',
-                email: '',
-                message: '',
-            })
+            if (responseStatus !== 429) {
+                setContactFormData({
+                    title: '',
+                    email: '',
+                    message: '',
+                })
+            }
             setIsLoading(false)
         }
     }
@@ -102,7 +108,7 @@ const Feedback = () => {
                 className="h-fit bg-card transition-all duration-1000 sm:max-w-[425px]"
                 onOpenAutoFocus={(e) => e.preventDefault()}
             >
-                {status ? (
+                {status && status !== 'rate-limited' ? (
                     <FeedbackResponse closeDialog={() => setOpen(false)} />
                 ) : (
                     <>
@@ -203,6 +209,11 @@ const Feedback = () => {
                                         />
                                     </div>
                                 </div>
+                                {status === 'rate-limited' && (
+                                    <output className="mt-2 block text-destructive text-sm">
+                                        Too many feedback requests. Wait a minute and try again.
+                                    </output>
+                                )}
                                 <Button
                                     aria-label="Send Feedback"
                                     className={'mt-6 w-full'}
