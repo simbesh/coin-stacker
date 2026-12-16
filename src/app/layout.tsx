@@ -1,21 +1,16 @@
 import '@/styles/globals.css'
 
 import { Analytics } from '@vercel/analytics/react'
-import { Inter } from 'next/font/google'
+import { GeistSans } from 'geist/font/sans'
 import Link from 'next/link'
 import { NuqsAdapter } from 'nuqs/adapters/next/app'
 import { Suspense } from 'react'
 import { PHProvider, PostHogPageview } from '@/app/providers'
 import NavBar from '@/components/NavBar'
 import { ThemeProvider } from '@/components/theme-provider'
-import FlickeringGrid from '@/components/ui/flickering-grid'
 import { TouchProvider } from '@/components/ui/hybrid-tooltip'
 import { TooltipProvider } from '@/components/ui/tooltip'
-
-const inter = Inter({
-    subsets: ['latin'],
-    variable: '--font-sans',
-})
+import { paletteScript } from '@/lib/palettes'
 
 const titlePrefix = process.env.NODE_ENV !== 'production' ? '[DEV] ' : ''
 const title = `${titlePrefix}CoinStacker`
@@ -47,26 +42,14 @@ export const metadata = {
             'https://opengraph.b-cdn.net/production/images/178c6278-ea1b-44d7-8fa7-e249c959486c.png?token=Auv-p_COy0vtMIaoFA74gBohN7st9GRM5jl0tJzaktY&height=630&width=1200&expires=33291583602',
         ],
     },
-    icons: {
-        icon: [
-            {
-                // media: "(prefers-color-scheme: light)",
-                url: '/coinstacker-favicon-16.png',
-                href: '/coinstacker-favicon-16.png',
-            },
-            // {
-            //     media: "(prefers-color-scheme: dark)",
-            //     url: "/favicon-dark.png",
-            //     href: "/favicon-dark.png"
-            // }
-        ],
-    },
+    icons: { icon: '/stack.svg' },
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
     return (
         <html lang="en" suppressHydrationWarning>
-            <body className={`font-sans ${inter.variable}`}>
+            <body className={GeistSans.className}>
+                <script>{paletteScript}</script>
                 <ThemeProvider attribute="class" defaultTheme="dark" disableTransitionOnChange enableSystem>
                     <TooltipProvider>
                         <TouchProvider>
@@ -76,38 +59,26 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                             </Suspense>
                             <PHProvider>
                                 <NuqsAdapter>
-                                    <main
-                                        className={
-                                            'flex min-h-dvh flex-col bg-linear-to-b from-slate-50 to-slate-100 p-2 dark:from-slate-900 dark:to-slate-950'
-                                        }
-                                        id="main"
-                                    >
+                                    <main className="flex flex-1 flex-col" id="main">
                                         {children}
-                                        <footer className="z-20 mt-auto py-4 text-center text-slate-500 text-xs">
-                                            <Link
-                                                className="hover:text-slate-700 dark:hover:text-slate-300"
-                                                href="/privacy"
-                                                prefetch={false}
-                                            >
+                                    </main>
+                                    <footer className="site-width flex items-center justify-between py-6 text-muted-foreground text-xs">
+                                        <span>© {new Date().getFullYear()} CoinStacker</span>
+                                        <div className="flex items-center gap-5">
+                                            <a className="hover:text-foreground" href="https://ko-fi.com/simonbechard">
+                                                Support us
+                                            </a>
+                                            <Link className="hover:text-foreground" href="/privacy">
                                                 Privacy
                                             </Link>
-                                        </footer>
-                                    </main>
+                                        </div>
+                                    </footer>
                                 </NuqsAdapter>
                             </PHProvider>
                         </TouchProvider>
                     </TooltipProvider>
                 </ThemeProvider>
                 <Analytics />
-
-                <FlickeringGrid
-                    className="fixed inset-0 z-0 h-screen w-screen opacity-50"
-                    color="#fdc535"
-                    flickerChance={0.5}
-                    gridGap={10}
-                    maxOpacity={0.6}
-                    squareSize={2}
-                />
             </body>
         </html>
     )

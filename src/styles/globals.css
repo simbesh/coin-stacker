@@ -1,5 +1,5 @@
-@import url("https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@100..700&display=swap");
 @import "tailwindcss";
+@import "./palettes.css";
 
 @plugin "tailwindcss-animate";
 
@@ -40,7 +40,7 @@
     --animate-accordion-down: accordion-down 0.2s ease-out;
     --animate-accordion-up: accordion-up 0.2s ease-out;
     --animate-breathe: breathe 1.5s ease-in-out infinite;
-    --font-mono: "Roboto Mono", monospace;
+    --font-mono: ui-monospace, monospace;
 
     @keyframes accordion-down {
         from {
@@ -70,37 +70,6 @@
 }
 
 @theme {
-    --color-border: hsl(var(--border));
-    --color-input: hsl(var(--input));
-    --color-ring: hsl(var(--ring));
-    --color-background: hsl(var(--background));
-    --color-foreground: hsl(var(--foreground));
-
-    --color-primary: hsl(var(--primary));
-    --color-primary-foreground: hsl(var(--primary-foreground));
-
-    --color-secondary: hsl(var(--secondary));
-    --color-secondary-foreground: hsl(var(--secondary-foreground));
-
-    --color-destructive: hsl(var(--destructive));
-    --color-destructive-foreground: hsl(var(--destructive-foreground));
-
-    --color-muted: hsl(var(--muted));
-    --color-muted-foreground: hsl(var(--muted-foreground));
-
-    --color-accent: hsl(var(--accent));
-    --color-accent-foreground: hsl(var(--accent-foreground));
-
-    --color-popover: hsl(var(--popover));
-    --color-popover-foreground: hsl(var(--popover-foreground));
-
-    --color-card: hsl(var(--card));
-    --color-card-foreground: hsl(var(--card-foreground));
-
-    --animate-accordion-down: accordion-down 0.2s ease-out;
-    --animate-accordion-up: accordion-up 0.2s ease-out;
-    --animate-breathe: breathe 1.5s ease-in-out infinite;
-
     /* Wine 50 - Very light rosé blush */
     --color-wine-50: oklch(0.975 0.018 15.5);
 
@@ -133,87 +102,12 @@
 
     /* Wine 950 - Almost black wine */
     --color-wine-950: oklch(0.275 0.115 3.5);
-
-    @keyframes accordion-down {
-        from {
-            height: 0;
-        }
-        to {
-            height: var(--radix-accordion-content-height);
-        }
-    }
-    @keyframes accordion-up {
-        from {
-            height: var(--radix-accordion-content-height);
-        }
-        to {
-            height: 0;
-        }
-    }
-    @keyframes breathe {
-        0%,
-        100% {
-            transform: scale(0.9);
-        }
-        50% {
-            transform: scale(1);
-        }
-    }
 }
 
 @utility container {
-    padding-inline: 2rem;
+    max-width: 1400px;
     padding-inline: 2rem;
     margin-inline: auto;
-    margin-inline: auto;
-    @media (width >= --theme(--breakpoint-sm)) {
-        max-width: none;
-    }
-    @media (width >= 1400px) {
-        max-width: 1400px;
-    }
-    @media (width >= --theme(--breakpoint-sm)) {
-        max-width: none;
-    }
-    @media (width >= 1400px) {
-        max-width: 1400px;
-    }
-}
-
-/*
-  The default border color has changed to `currentcolor` in Tailwind CSS v4,
-  so we've added these compatibility styles to make sure everything still
-  looks the same as it did with Tailwind CSS v3.
-
-  If we ever want to remove these styles, we need to add an explicit border
-  color utility to any element that depends on these defaults.
-*/
-@layer base {
-    *,
-    ::after,
-    ::before,
-    ::backdrop,
-    ::file-selector-button {
-        border-color: var(--color-gray-200, currentcolor);
-    }
-}
-
-/*
-  The default border color has changed to `currentcolor` in Tailwind CSS v4,
-  so we've added these compatibility styles to make sure everything still
-  looks the same as it did with Tailwind CSS v3.
-
-  If we ever want to remove these styles, we need to add an explicit border
-  color utility to any element that depends on these defaults.
-*/
-@layer base {
-    *,
-    ::after,
-    ::before,
-    ::backdrop,
-    ::file-selector-button {
-        border-color: var(--color-gray-200, currentcolor);
-    }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -230,102 +124,29 @@
 
 @layer base {
     :root {
-        /* hsl(0 0% 100%) */
-        --background: 0 0% 100%;
-        /* hsl(222.2 84% 4.9%) */
-        --foreground: 222.2 84% 4.9%;
-        /* hsl(0 0% 100%) */
-        --card: 0 0% 100%;
-        /* hsl(222.2 84% 4.9%) */
-        --card-foreground: 222.2 84% 4.9%;
-        /* hsl(0 0% 100%) */
-        --popover: 0 0% 100%;
-        /* hsl(222.2 84% 4.9%) */
-        --popover-foreground: 222.2 84% 4.9%;
-        /* hsl(43 99% 54%) */
-        --primary: 43 99% 54%;
-        /* hsl(210 40% 98%) */
-        --primary-foreground: 210 40% 98%;
-        /* hsl(210 40% 96.1%) */
-        --secondary: 210 40% 96.1%;
-        /* hsl(222.2 47.4% 11.2%) */
-        --secondary-foreground: 222.2 47.4% 11.2%;
-        /* hsl(210 40% 96.1%) */
-        --muted: 210 40% 96.1%;
-        /* hsl(215.4 16.3% 46.9%) */
-        --muted-foreground: 215.4 16.3% 46.9%;
-        /* hsl(210 40% 96.1%) */
-        --accent: 210 40% 96.1%;
-        /* hsl(222.2 47.4% 11.2%) */
-        --accent-foreground: 222.2 47.4% 11.2%;
-        /* hsl(0 84.2% 60.2%) */
-        --destructive: 0 84.2% 60.2%;
-        /* hsl(210 40% 98%) */
-        --destructive-foreground: 210 40% 98%;
-        /* hsl(214.3 31.8% 91.4%) */
-        --border: 214.3 31.8% 91.4%;
-        /* hsl(214.3 31.8% 91.4%) */
-        --input: 214.3 31.8% 91.4%;
-        /* hsl(20 14.3% 4.1%) */
-        --ring: 20 14.3% 4.1%;
+        --foreground: 225 10% 10%;
+        --destructive: 0 72% 49%;
+        --destructive-foreground: 0 0% 100%;
         --radius: 1rem;
+        --shadow: 0 10px 40px #1317220c, 0 2px 6px #13172208;
+        --ease-press: cubic-bezier(0.23, 1, 0.32, 1);
     }
 
     .dark {
-        /* hsl(222 47% 11%) */
-        --background: 222 47% 11%;
-        /*--background: hsl(222.2 84% 4.9%);*/
-        /* hsl(210 40% 98%) */
-        --foreground: 210 40% 98%;
-        /* hsl(222.2 84% 4.9%) */
-        --card: 222.2 84% 4.9%;
-        /* hsl(210 40% 98%) */
-        --card-foreground: 210 40% 98%;
-        /*--popover: 222.2 84% 4.9%;*/
-        /* hsl(222 47% 7%) */
-        --popover: 222 47% 7%;
-        /* hsl(210 40% 98%) */
-        --popover-foreground: 210 40% 98%;
-        /* hsl(43 99% 54%) */
-        --primary: 43 99% 54%;
-        /* hsl(222.2 47.4% 11.2%) */
-        --primary-foreground: 222.2 47.4% 11.2%;
-        /* hsl(217.2 32.6% 17.5%) */
-        --secondary: 217.2 32.6% 17.5%;
-        /* hsl(210 40% 98%) */
-        --secondary-foreground: 210 40% 98%;
-        /* hsl(217.2 32.6% 17.5%) */
-        --muted: 217.2 32.6% 17.5%;
-        /* hsl(215 20.2% 65.1%) */
-        --muted-foreground: 215 20.2% 65.1%;
-        /* hsl(217.2 32.6% 17.5%) */
-        --accent: 217.2 32.6% 17.5%;
-        /* hsl(210 40% 98%) */
-        --accent-foreground: 210 40% 98%;
-        /* hsl(0 62.8% 30.6%) */
-        --destructive: 0 62.8% 30.6%;
-        /* hsl(210 40% 98%) */
-        --destructive-foreground: 210 40% 98%;
-        /* hsl(217.2 32.6% 17.5%) */
-        --border: 217.2 32.6% 17.5%;
-        /* hsl(217.2 32.6% 17.5%) */
-        --input: 217.2 32.6% 17.5%;
-        /* hsl(35.5 91.7% 32.9%) */
-        --ring: 35.5 91.7% 32.9%;
-
-        --radius: 1rem;
-    }
-}
-
-@layer base {
-    * {
-        @apply border-border;
+        --foreground: 210 20% 98%;
+        --shadow: inset 0 1px #ffffff0a, 0 20px 60px #0006, 0 3px 8px #0003;
     }
 
-    body {
-        @apply bg-background text-foreground;
+    :root,
+    .dark {
+        --popover-foreground: var(--foreground);
+        --card-foreground: var(--foreground);
+        --secondary: var(--muted);
+        --secondary-foreground: var(--foreground);
+        --accent: var(--muted);
+        --accent-foreground: var(--foreground);
+        --input: var(--border);
     }
-
     /* Chrome, Safari, Edge, Opera */
     input::-webkit-outer-spin-button,
     input::-webkit-inner-spin-button {
@@ -338,41 +159,19 @@
         -moz-appearance: textfield;
     }
 
-    .dark .gradient-text {
-        -webkit-text-fill-color: transparent;
-        background: linear-gradient(
-            90deg,
-            #fdbd19 0%,
-            #fff 10%,
-            #fff 90%,
-            #fdbd19 100%
-        );
-        background-position: 0;
-        -webkit-background-clip: text;
-        background-size: 100%;
-    }
-
-    .gradient-text {
-        -webkit-text-fill-color: transparent;
-        background: linear-gradient(
-            90deg,
-            #fdbd19 0%,
-            #0f172b 10%,
-            #0f172b 90%,
-            #fdbd19 100%
-        );
-        background-position: 0;
-        -webkit-background-clip: text;
-        background-size: 100%;
-    }
-}
-
-@layer base {
     * {
-        @apply border-border outline-ring/50;
+        @apply border-border;
     }
     body {
-        @apply bg-background text-foreground;
+        background-image: linear-gradient(transparent, var(--page-end));
+        @apply flex min-h-dvh flex-col bg-background text-foreground antialiased;
+    }
+    button:enabled {
+        cursor: pointer;
+    }
+    :focus-visible {
+        outline: 2px solid var(--color-ring);
+        outline-offset: 3px;
     }
 }
 
@@ -380,4 +179,599 @@
 ::view-transition-new(root) {
     mix-blend-mode: normal;
     animation: none;
+}
+
+.site-width {
+    width: min(100% - 96px, 1350px);
+    margin-inline: auto;
+}
+.site-nav {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    height: 76px;
+    background: hsl(var(--background) / 0.88);
+    border-bottom: 1px solid hsl(var(--border) / 0.6);
+    backdrop-filter: blur(18px);
+}
+.brand {
+    font-size: 23px;
+    font-weight: 680;
+    letter-spacing: -0.05em;
+}
+footer {
+    border-top: 1px solid hsl(var(--border) / 0.6);
+}
+.comparison {
+    --space: clamp(48px, 9svh, 126px);
+    padding: var(--space) 18px 40px;
+}
+.price-waves {
+    position: absolute;
+    inset: var(--space) 0 auto;
+    z-index: -1;
+    height: 600px;
+    pointer-events: none;
+    background:
+        radial-gradient(
+            ellipse 32% 31% at 0% 50%,
+            color-mix(in srgb, var(--wave) 8%, transparent),
+            transparent
+        ),
+        radial-gradient(
+            ellipse 32% 31% at 100% 45%,
+            color-mix(in srgb, var(--brand) 8%, transparent),
+            transparent
+        );
+}
+.price-waves svg {
+    width: 100%;
+    height: 100%;
+}
+.intro {
+    margin-bottom: 36px;
+    text-align: center;
+}
+.intro h1 {
+    font-size: clamp(36px, 5vw, 60px);
+    font-weight: 620;
+    line-height: 1.12;
+    letter-spacing: -0.05em;
+    text-wrap: balance;
+}
+.intro h1 span {
+    color: transparent;
+    background: linear-gradient(
+        110deg,
+        color-mix(in srgb, var(--highlight), var(--tone) 22%),
+        var(--highlight)
+    );
+    background-clip: text;
+}
+.dark .intro h1 span {
+    background-image: linear-gradient(125deg, var(--shine), var(--tone) 70%);
+}
+.intro p {
+    margin: 14px auto 0;
+    font-size: 17px;
+    color: var(--color-muted-foreground);
+    letter-spacing: -0.016em;
+    text-wrap: balance;
+}
+.trade-card {
+    width: min(560px, 100%);
+    padding: 24px;
+    background:
+        linear-gradient(145deg, #ffffff05, transparent 62%), var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: 26px;
+    box-shadow: var(--shadow);
+}
+.trade-side {
+    position: relative;
+    display: flex;
+    padding: 4px;
+    background: var(--surface);
+    border: 1px solid hsl(var(--border) / 0.72);
+    border-radius: 14px;
+}
+.trade-side::before {
+    position: absolute;
+    inset: 4px auto 4px 4px;
+    width: calc(50% - 4px);
+    content: "";
+    background: var(--control);
+    border-radius: 10px;
+    box-shadow:
+        inset 0 1px 1px #ffffff18,
+        0 1px 4px #0002;
+    transition: transform 220ms var(--ease-press);
+}
+.trade-side[data-side="sell"]::before {
+    transform: translateX(100%);
+}
+.trade-side button {
+    position: relative;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    justify-content: center;
+    width: 100px;
+    height: 36px;
+    font-size: 15px;
+    font-weight: 550;
+    color: var(--color-muted-foreground);
+}
+.trade-side svg {
+    width: 18px;
+}
+.trade-side button[aria-pressed="true"] {
+    color: var(--highlight);
+}
+.amount-box,
+.quote-row {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 17px 18px;
+    margin-top: 20px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--color-muted-foreground);
+    background: var(--surface);
+    border: 1px solid hsl(var(--border) / 0.8);
+    border-radius: 16px;
+}
+.amount-box:has(input:focus) {
+    border-color: var(--color-ring);
+    box-shadow: 0 0 0 3px hsl(var(--ring) / 0.1);
+}
+.amount-box input {
+    display: block;
+    width: 100%;
+    margin-top: 5px;
+    font-size: 38px;
+    font-weight: 540;
+    line-height: 1.22;
+    color: var(--color-foreground);
+    letter-spacing: -0.04em;
+    outline: none;
+}
+.currency-select {
+    display: flex;
+    gap: 9px;
+    align-items: center;
+    justify-content: center;
+    max-width: 54%;
+    height: 46px;
+    padding: 0 14px;
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--color-foreground);
+    background: var(--control);
+    border: 1px solid var(--color-border);
+    border-radius: 99px;
+    box-shadow:
+        0 1px 3px #0001,
+        inset 0 1px #ffffff08;
+}
+.currency-select svg {
+    color: var(--color-muted-foreground);
+    transition: transform 180ms var(--ease-press);
+}
+.currency-select[aria-expanded="true"] svg {
+    transform: rotate(180deg);
+}
+.quick-coins {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    margin-top: 12px;
+}
+.quick-coins button {
+    display: flex;
+    gap: 7px;
+    align-items: center;
+    justify-content: center;
+    height: 38px;
+    font-size: 13px;
+    font-weight: 550;
+    background: hsl(var(--muted) / 0.48);
+    border: 1px solid var(--color-border);
+    border-radius: 11px;
+}
+.quick-coins button[aria-pressed="true"] {
+    color: var(--highlight);
+    background: hsl(var(--ring) / 0.07);
+    border-color: hsl(var(--ring) / 0.55);
+}
+.quote-row {
+    padding-block: 12px;
+    margin-top: 18px;
+}
+.quote-row .currency-select {
+    height: 40px;
+    font-size: 15px;
+}
+.quote-row img {
+    width: 21px;
+    height: 21px;
+}
+.compare-button {
+    display: flex;
+    gap: 9px;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 54px;
+    margin-top: 22px;
+    font-size: 17px;
+    font-weight: 650;
+    color: var(--color-primary-foreground);
+    letter-spacing: -0.02em;
+    background: linear-gradient(
+        color-mix(in srgb, var(--brand), var(--shine) 36%),
+        var(--tone)
+    );
+    border-radius: 14px;
+    box-shadow:
+        inset 0 1px 0 var(--shine),
+        inset 0 -2px 0 hsl(var(--primary-foreground) / 0.16),
+        0 3px 14px hsl(var(--primary) / 0.07);
+}
+.compare-button:disabled {
+    opacity: 0.65;
+}
+.compare-button svg {
+    width: 20px;
+    transition: transform 180ms var(--ease-press);
+}
+.exchange-count {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    min-height: 44px;
+    margin: 17px 0 0;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--color-muted-foreground);
+}
+.exchange-count svg {
+    margin-left: -6px;
+}
+.exchange-avatar {
+    gap: 0;
+    padding: 3px;
+    background-color: var(--control);
+    border: 2px solid var(--color-background);
+    border-radius: 50%;
+}
+.exchange-avatar img {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    border-radius: 50%;
+}
+.results {
+    width: min(1050px, 100%);
+    min-height: calc(100svh - 154px);
+    margin-top: 16px;
+    outline: none;
+    scroll-margin-top: 84px;
+}
+.query-progress {
+    height: 3px;
+    margin: 0 12px 5px;
+    background: var(--color-border);
+}
+.query-progress div {
+    height: 100%;
+    background: var(--color-ring);
+    transform-origin: left;
+    transition: transform 180ms var(--ease-press);
+}
+@media (hover: hover) and (pointer: fine) {
+    .exchange-count:hover,
+    .trade-side button:hover:not([aria-pressed="true"]) {
+        color: var(--color-foreground);
+    }
+    .quick-coins button:hover,
+    .currency-select:hover {
+        border-color: var(--color-muted-foreground);
+    }
+    .compare-button:hover:enabled {
+        filter: brightness(1.05);
+    }
+    .compare-button:hover:enabled svg {
+        transform: translateX(3px);
+    }
+}
+@media (prefers-reduced-motion: no-preference) {
+    button:enabled {
+        transition:
+            transform 140ms var(--ease-press),
+            color 140ms ease,
+            background-color 140ms ease,
+            border-color 140ms ease;
+    }
+    button:active:not(:focus-visible, [role="switch"]) {
+        transform: scale(0.97);
+    }
+    .intro,
+    .trade-card {
+        transition:
+            opacity 240ms ease,
+            transform 280ms var(--ease-press);
+        @starting-style {
+            opacity: 0;
+            transform: translateY(8px);
+        }
+    }
+    .currency-select img {
+        transition:
+            opacity 160ms ease,
+            transform 200ms var(--ease-press);
+        @starting-style {
+            opacity: 0;
+            transform: translateY(3px) scale(0.94);
+        }
+    }
+    .quote-result {
+        transition:
+            opacity 160ms ease,
+            background-color 180ms ease;
+        @starting-style {
+            opacity: 0;
+        }
+    }
+}
+.trade-side:has(:focus-visible)::before,
+button:focus-visible,
+button:focus-visible svg,
+button:focus-visible img {
+    transition: none;
+}
+@media (max-height: 810px) {
+    .comparison {
+        --space: 40px;
+    }
+    .intro {
+        margin-bottom: 28px;
+    }
+}
+@media (max-width: 700px) {
+    .site-width {
+        width: calc(100% - 36px);
+    }
+}
+@media (max-width: 640px) {
+    .site-nav {
+        height: 64px;
+    }
+    .brand {
+        gap: 5px;
+        font-size: 20px;
+    }
+    .brand svg {
+        width: 30px;
+    }
+    .comparison {
+        --space: clamp(32px, 6svh, 54px);
+        padding: var(--space) 14px 24px;
+    }
+    .intro {
+        margin-bottom: 26px;
+    }
+    .intro h1 {
+        font-size: clamp(26px, 8.5vw, 42px);
+    }
+    .intro p {
+        margin-top: 10px;
+        font-size: 15px;
+    }
+    .price-waves {
+        inset-block-start: 35px;
+        height: 340px;
+        opacity: 0.65;
+    }
+    .trade-card {
+        padding: 16px;
+        border-radius: 21px;
+    }
+    .trade-side button {
+        width: clamp(67px, 19vw, 96px);
+    }
+    .amount-box,
+    .quote-row {
+        padding: 14px;
+        margin-top: 16px;
+    }
+    .amount-box input {
+        font-size: 32px;
+    }
+    .quote-row {
+        padding-block: 10px;
+    }
+    .quick-coins {
+        gap: 5px;
+    }
+    .quick-coins button {
+        gap: 4px;
+        font-size: 11px;
+    }
+    .quick-coins button div {
+        width: 14px;
+        height: 14px;
+    }
+    .compare-button {
+        margin-top: 16px;
+    }
+    .exchange-count {
+        margin-top: 12px;
+        font-size: 13px;
+    }
+}
+@media (max-width: 375px) {
+    .quick-coins button {
+        flex-direction: column;
+        height: 52px;
+    }
+    .site-nav button {
+        width: 36px;
+        padding: 6px;
+    }
+}
+
+@media (max-width: 348px) {
+    .site-nav .site-width {
+        width: calc(100% - 24px);
+    }
+    .site-nav .brand {
+        font-size: 18px;
+    }
+    .site-nav .brand svg {
+        width: 25px;
+    }
+}
+
+.quote-table {
+    overflow: hidden;
+    background: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: 20px;
+    box-shadow: var(--shadow);
+}
+.quote-table table {
+    width: 100%;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+.quote-table th {
+    font-weight: 500;
+}
+.quote-table th,
+.quote-table td {
+    padding: 14px 10px;
+}
+.quote-table thead {
+    font-size: 13px;
+    color: var(--color-muted-foreground);
+    background-color: var(--surface);
+}
+.quote-table th:first-child {
+    padding-left: 20px;
+    text-align: left;
+}
+.quote-table tr > :last-child:not([colspan]) {
+    width: 44px;
+    padding-inline: 0 12px;
+}
+.quote-table tbody tr {
+    border-top: 1px solid var(--color-border);
+}
+.best-quote {
+    color: var(--highlight);
+    background: hsl(var(--ring) / 0.07);
+}
+.best-label {
+    display: inline-block;
+    padding: 4px 9px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    background: hsl(var(--ring) / 0.12);
+    border-radius: 99px;
+}
+.expand-quote {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+}
+@media (hover: hover) and (pointer: fine) {
+    .expand-quote:hover {
+        background: var(--color-muted);
+    }
+}
+.expand-quote svg {
+    transition: transform 180ms var(--ease-press);
+}
+.expand-quote[aria-expanded="true"] svg {
+    transform: rotate(180deg);
+}
+.breakdown {
+    background-color: var(--surface);
+}
+.breakdown dl {
+    display: grid;
+    gap: 8px;
+    max-width: 440px;
+    padding: 6px;
+    margin: auto;
+    transition: opacity 180ms ease;
+    @starting-style {
+        opacity: 0;
+    }
+}
+.breakdown dl div {
+    display: flex;
+    gap: 10px;
+    justify-content: space-between;
+}
+.breakdown dt {
+    color: var(--color-muted-foreground);
+    text-align: left;
+}
+@media (max-width: 767px) {
+    .quote-table th,
+    .quote-table td {
+        padding: 12px 4px;
+    }
+    .quote-table th:first-child {
+        width: 46%;
+        padding-left: 12px;
+    }
+    .quote-table tr > :last-child:not([colspan]) {
+        width: 38px;
+        padding-right: 4px;
+    }
+    .breakdown dl {
+        padding: 8px 12px;
+    }
+}
+
+@media (max-width: 375px) {
+    .amount-box,
+    .quote-row {
+        gap: 6px;
+        padding-inline: 10px;
+        font-size: 13px;
+    }
+    .currency-select {
+        gap: 5px;
+        padding-inline: 9px;
+        font-size: 15px;
+    }
+    .trade-card {
+        padding: 13px;
+    }
+    .exchange-count {
+        gap: 6px;
+        font-size: 12px;
+    }
+    .exchange-avatar img {
+        width: 15px;
+        height: 15px;
+    }
+}
+@media (min-width: 640px) and (max-width: 735px) {
+    .site-width {
+        width: calc(100% - 36px);
+    }
 }

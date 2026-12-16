@@ -22,7 +22,6 @@ const EXCHANGE_URLS: Record<string, string> = {
     // elbaite: 'https://www.elbaite.com',
 }
 const ALT_EXCHANGE_URLS: Record<string, string> = {
-    btcmarkets: 'https://assets.btcmarkets.net/images/favicon.ico',
     coinjar: '/i/coinjar-favicon.ico',
     swyftx: 'https://swyftx.com/favicon.ico',
 }

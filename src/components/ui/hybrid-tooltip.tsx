@@ -23,7 +23,7 @@ export const TouchProvider = (props: PropsWithChildren) => {
 export const HybridTooltip = (props: TooltipProps & PopoverProps) => {
     const isTouch = useTouch()
 
-    return isTouch ? <Popover {...props} /> : <Tooltip delayDuration={0} {...props} />
+    return isTouch ? <Popover {...props} /> : <Tooltip delayDuration={320} {...props} />
 }
 
 export const HybridTooltipTrigger = (props: TooltipTriggerProps & PopoverTriggerProps) => {

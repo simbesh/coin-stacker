@@ -1,88 +1,67 @@
 'use client'
 
 import { Settings } from 'lucide-react'
+import type { ReactNode } from 'react'
 import ExchangeIcon from '@/components/ExchangeIcon'
 import Feedback from '@/components/Feedback'
 import { Button } from '@/components/ui/button'
-import { Separator } from '@/components/ui/separator'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { Switch } from '@/components/ui/switch'
 import { useEnabledExchanges } from '@/lib/enabled-exchanges'
-import { cn, defaultEnabledExchanges } from '@/lib/utils'
+import { cn, formatExchangeName } from '@/lib/utils'
 
-const GeneralSettings = () => {
+export default function GeneralSettings({ children }: { children?: ReactNode }) {
     const { enabledExchanges, setAllExchangesEnabled, setExchangeEnabled } = useEnabledExchanges()
-
-    function handleExchangeToggle(exchange: string) {
-        setExchangeEnabled(exchange, !(enabledExchanges[exchange] ?? false))
-    }
 
     return (
         <Sheet>
             <SheetTrigger asChild>
-                <Button size={'icon'} variant={'ghost'}>
-                    <Settings className={'size-5'} />
-                </Button>
+                {children ?? (
+                    <Button aria-label="Exchange settings" size="icon" title="Exchange settings" variant="ghost">
+                        <Settings className="size-5" />
+                    </Button>
+                )}
             </SheetTrigger>
-            <SheetContent className={'overflow-y-auto'}>
+            <SheetContent className="w-full overflow-y-auto bg-card">
                 <SheetHeader>
-                    <SheetTitle>General Settings</SheetTitle>
-                    <SheetDescription>Toggle preferred exchanges.</SheetDescription>
+                    <SheetTitle>Exchange settings</SheetTitle>
+                    <SheetDescription>Choose which exchanges to compare.</SheetDescription>
                 </SheetHeader>
-                <div className={'mx-6 mt-6 space-y-1 sm:mx-10'}>
-                    {Object.keys(defaultEnabledExchanges).map((exchange) => (
-                        <Button
-                            aria-label={`Toggle ${exchange} Exchange`}
-                            className={
-                                'w-full justify-between hover:bg-transparent hover:ring-2 hover:ring-slate-200 dark:hover:ring-slate-800'
-                            }
-                            key={`${exchange}-exchange-toggle`}
-                            onClick={() => handleExchangeToggle(exchange)}
-                            variant={'ghost'}
-                        >
-                            <div
-                                className={cn(
-                                    'flex items-center gap-2',
-                                    !enabledExchanges[exchange] && 'opacity-50 grayscale',
-                                )}
-                            >
-                                <ExchangeIcon
-                                    exchange={exchange}
-                                    labelClassName={'font-semibold sm:text-base text-sm'}
-                                    withLabel
-                                />
-                            </div>
-                            <Switch checked={enabledExchanges[exchange]} size={'sm'} />
-                        </Button>
-                    ))}
-                </div>
-                <div className={'my-4 flex w-full justify-end gap-2'}>
-                    <Button
-                        aria-label={`Disable All Exchanges (${Object.keys(defaultEnabledExchanges).length})`}
-                        onClick={() => setAllExchangesEnabled(false)}
-                        variant={'secondary'}
-                    >{`Disable All (${Object.keys(defaultEnabledExchanges).length})`}</Button>
-                    <Button
-                        aria-label="Enable All Exchanges"
-                        onClick={() => setAllExchangesEnabled(true)}
-                        variant={'secondary'}
-                    >
-                        Enable All
+                <div className="my-4 flex gap-2">
+                    <Button onClick={() => setAllExchangesEnabled(true)} size="sm" variant="secondary">
+                        Enable all
+                    </Button>
+                    <Button onClick={() => setAllExchangesEnabled(false)} size="sm" variant="secondary">
+                        Disable all
                     </Button>
                 </div>
-                <Separator className={'mt-4'} />
-
-                <div className={'mt-2 flex items-center justify-end gap-2 text-muted-foreground/50 text-sm'}>
-                    <div>{`v${process.env.APP_VERSION}`}</div>
-                    <div>{process.env.COMMIT_HASH}</div>
-                </div>
-
-                <div className={'mt-4 flex w-full justify-end'}>
+                {Object.entries(enabledExchanges).map(([exchange, enabled]) => (
+                    <label
+                        className="flex cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-2.5 text-sm hover:bg-accent"
+                        htmlFor={`setting-${exchange}`}
+                        key={exchange}
+                    >
+                        <ExchangeIcon
+                            className={cn(!enabled && 'opacity-50 grayscale')}
+                            exchange={exchange}
+                            withLabel
+                        />
+                        <Switch
+                            aria-label={formatExchangeName(exchange)}
+                            checked={enabled}
+                            id={`setting-${exchange}`}
+                            onCheckedChange={(checked) => setExchangeEnabled(exchange, checked)}
+                            size="sm"
+                        />
+                    </label>
+                ))}
+                <div className="mt-4 flex items-center justify-between border-t pt-4 text-muted-foreground text-xs">
                     <Feedback />
+                    <span>
+                        v{process.env.APP_VERSION} · {process.env.COMMIT_HASH}
+                    </span>
                 </div>
             </SheetContent>
         </Sheet>
     )
 }
-
-export default GeneralSettings

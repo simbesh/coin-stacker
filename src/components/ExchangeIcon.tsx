@@ -1,5 +1,7 @@
+'use client'
+
 import Image from 'next/image'
-import type { HTMLAttributes } from 'react'
+import { type HTMLAttributes, useState } from 'react'
 import { EXCHANGE_LOGO_BACKGROUNDS, getExchangeLogo } from '@/exchange-config'
 import { cn, formatExchangeName } from '@/lib/utils'
 
@@ -22,15 +24,25 @@ const ExchangeIcon = ({
     hideLabelMobile = false,
     ...props
 }: ExchangeIconProps) => {
+    const [failedSrc, setFailedSrc] = useState<string>()
+    const src = getExchangeLogo(exchange)
     const logoBackground = EXCHANGE_LOGO_BACKGROUNDS[exchange.toLowerCase()]
     const invertColour = {
         'invert-0': ['swyftx'].includes(exchange),
     }
     return (
         <div className={cn('flex min-w-fit items-center gap-2', className)} {...props}>
-            {isLoading ? null : (
+            {!isLoading && failedSrc === src && (
+                <span
+                    aria-hidden="true"
+                    className="grid size-5 place-items-center rounded-full bg-muted font-medium text-xs uppercase"
+                >
+                    {exchange[0]}
+                </span>
+            )}
+            {!isLoading && failedSrc !== src && (
                 <Image
-                    alt={`exchange logo for ${exchange}`}
+                    alt={withLabel ? '' : formatExchangeName(exchange)}
                     className={cn(
                         'my-0.5 size-5 items-center rounded-sm',
                         logoBackground && 'p-[2px]',
@@ -38,7 +50,8 @@ const ExchangeIcon = ({
                         imageClassName,
                     )}
                     height={20}
-                    src={getExchangeLogo(exchange)}
+                    onError={() => setFailedSrc(src)}
+                    src={src}
                     style={logoBackground ? { backgroundColor: logoBackground } : undefined}
                     unoptimized
                     width={20}

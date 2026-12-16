@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none">
+  <defs>
+    <linearGradient id="edge">
+      <stop stop-color="#f6a212"/><stop offset=".32" stop-color="#ffd65a"/>
+      <stop offset=".68" stop-color="#ffbe1f"/><stop offset="1" stop-color="#ec8c07"/>
+    </linearGradient>
+    <linearGradient id="face" x2=".3" y2="1">
+      <stop stop-color="#ffe58a"/><stop offset="1" stop-color="#ffb40e"/>
+    </linearGradient>
+    <path id="coin" d="M4 10q16 11 32 0v5c0 9-32 9-32 0z" fill="url(#edge)"/>
+  </defs>
+  <g transform="rotate(-12 20 20)">
+    <use href="#coin" y="14"/><use href="#coin" y="5"/>
+    <ellipse cx="20" cy="9" rx="16" ry="6" fill="url(#face)"/>
+  </g>
+</svg>

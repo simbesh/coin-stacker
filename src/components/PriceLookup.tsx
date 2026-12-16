@@ -1,48 +1,37 @@
 'use client'
 
-import { CheckmarkSquare02Icon } from '@hugeicons/core-free-icons'
-import { HugeiconsIcon } from '@hugeicons/react'
 import { captureException } from '@sentry/nextjs'
 import { useLocalStorage } from '@uidotdev/usehooks'
-import { differenceInDays } from 'date-fns'
 import { cloneDeep, round } from 'lodash'
-import { CircleAlert, CornerLeftUp, HelpCircle, Search, X } from 'lucide-react'
+import { ArrowRight, ChevronRight, CircleAlert, HelpCircle, Pencil, X } from 'lucide-react'
 import { useQueryState } from 'nuqs'
 import posthog from 'posthog-js'
-import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Coin from '@/components/CoinIcon'
 import { Combobox } from '@/components/Combobox'
 import ExchangeIcon from '@/components/ExchangeIcon'
 import { FeeParams } from '@/components/fee-params'
-import { NewExchangeBanner } from '@/components/NewExchangeBanner'
+import GeneralSettings from '@/components/GeneralSettings'
 import { PriceHistoryDropdown } from '@/components/price-history-dropdown'
 import Spinner from '@/components/Spinner'
-import { Badge } from '@/components/ui/badge'
-import { Card } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { TextShimmer } from '@/components/ui/text-shimmer'
-import { getExchangeLogo } from '@/exchange-config'
-import { LocalStorageKeys, markets } from '@/lib/constants'
+import { isValidAmount, recentComparisons } from '@/lib/comparison'
+import { LocalStorageKeys } from '@/lib/constants'
 import { useEnabledExchanges } from '@/lib/enabled-exchanges'
 import { readPriceQueryStream } from '@/lib/read-ndjson-stream'
 import {
-    cn,
     currencyFormat,
     defaultEnabledExchanges,
     defaultExchangeFees,
-    getExchangeUrl,
     median,
     OLD_KRAKEN_TAKER_FEE,
     overrideDefaultExchangeFees,
 } from '@/lib/utils'
 import type { PriceQueryBest, PriceQueryError, PriceQueryStreamEvent } from '@/types/price-query'
 import type { PriceQueryParams } from '@/types/types'
-import HowDialog from './HowDialog'
 import { LabeledSwitch } from './LabeledSwitch'
 import { mockData, mockQuery } from './mock-data'
 import PriceLookupTable from './PriceLookupTable'
 import TextSwitch from './TextSwitch'
-import { Button } from './ui/button'
 import { HybridTooltip, HybridTooltipContent, HybridTooltipTrigger } from './ui/hybrid-tooltip'
 
 const DEBUG = process.env.NEXT_PUBLIC_MOCK_PRICES === 'true'
@@ -195,14 +184,6 @@ function getDif(
 
 const quickSelectCoins = ['BTC', 'ETH', 'SOL', 'USDC', 'USDT']
 
-const WAYEX_BANNER_KEY = 'wayex-banner-state'
-const BANNER_EXPIRY_DAYS = 7
-
-interface WayexBannerState {
-    dismissed: boolean
-    firstView: string | null
-}
-
 const PriceLookup = () => {
     const [side, setSide] = useQueryState<'buy' | 'sell'>('side', {
         defaultValue: 'buy',
@@ -213,15 +194,12 @@ const PriceLookup = () => {
         LocalStorageKeys.IncludeWithdrawalFees,
         false,
     )
-    const [amount, setAmount] = useQueryState('amount', { defaultValue: '' })
-    const [localAmount, setLocalAmount] = useState('')
-    const localAmountRef = useRef('')
-    const [coin, setCoin] = useQueryState('coin', { defaultValue: '' })
-
-    // Local state for inputs that shouldn't trigger immediate updates
-    const [localSide, setLocalSide] = useState<'buy' | 'sell'>(side)
-    const [localCoin, setLocalCoin] = useState(coin)
-    const [quote, setQuote] = useQueryState('quote', { defaultValue: 'AUD' })
+    const [amount, setAmount] = useQueryState('amount')
+    const [localAmount, setLocalAmount] = useState(amount ?? '1')
+    const [coin, setCoin] = useQueryState('coin')
+    const selectedCoin = coin || 'BTC'
+    const [quoteParam, setQuote] = useQueryState('quote', { defaultValue: 'AUD' })
+    const quote = quoteParam || 'AUD'
     const [isLoading, setIsLoading] = useState(false)
     const [priceQueryError, setPriceQueryError] = useState<string>()
     const [priceQueryResult, setPriceQueryResult] = useState<{
@@ -234,11 +212,8 @@ const PriceLookup = () => {
     const [fees, setFees] = useLocalStorage<Record<string, number>>(LocalStorageKeys.ExchangeFees, defaultExchangeFees)
     const [bestAvgPrice, setBestAvgPrice] = useState<number>()
     const [tableData, setTableData] = useState<
-        (PriceQueryResult & { dif: string; pctDif: string; filteredReason?: string })[]
+        (PriceQueryResult & { dif: string; pctDif: string; filteredReason?: string; totalIncFees: number })[]
     >([])
-
-    // Defer expensive table updates while user is typing
-    const deferredTableData = useDeferredValue(tableData)
 
     const [tryUpdateFees, setTryUpdateFees] = useState(false)
 
@@ -250,8 +225,9 @@ const PriceLookup = () => {
         const timeout = setTimeout(() => setPriceQueryError(undefined), 5000)
         return () => clearTimeout(timeout)
     }, [priceQueryError])
-    const [withdrawalFees, setWithdrawalFees] = useState<Record<string, WithdrawalFees>>({})
-    const queryBoxRef = useRef<HTMLDivElement>(null)
+    const [feesByCoin, setFeesByCoin] = useState<Record<string, Record<string, WithdrawalFees>>>({})
+    const amountRef = useRef<HTMLInputElement>(null)
+    const resultsRef = useRef<HTMLElement>(null)
     const lastAutoFetchKeyRef = useRef<string | null>(null)
     const initialAutoFetchCheckedRef = useRef(false)
     const activePriceQueryRef = useRef<AbortController | undefined>(undefined)
@@ -264,7 +240,7 @@ const PriceLookup = () => {
 
     useEffect(() => {
         const allFees: number[] = []
-        const newWithdrawalFees = cloneDeep(withdrawalFees)
+        const newWithdrawalFees = cloneDeep(feesByCoin[resultCoin] ?? {})
         if (!resultCoin) {
             setFinalWithdrawalFees(newWithdrawalFees)
             return
@@ -284,7 +260,7 @@ const PriceLookup = () => {
             }
         }
         setFinalWithdrawalFees(newWithdrawalFees)
-    }, [withdrawalFees, resultCoin])
+    }, [feesByCoin, resultCoin])
 
     // Fetch withdrawal fees from API
     const fetchWithdrawalFees = useCallback(async (exchange: string, currency: string) => {
@@ -308,9 +284,9 @@ const PriceLookup = () => {
                     })
                     return
                 }
-                setWithdrawalFees((prev) => ({
+                setFeesByCoin((prev) => ({
                     ...prev,
-                    [exchange]: data,
+                    [currency]: { ...prev[currency], [exchange]: data },
                 }))
             }
         } catch (error) {
@@ -338,45 +314,7 @@ const PriceLookup = () => {
     }, [fees, setFees, tryUpdateFees])
 
     const { enabledExchanges } = useEnabledExchanges()
-    const [wayexBannerState, setWayexBannerState] = useLocalStorage<WayexBannerState>(WAYEX_BANNER_KEY, {
-        dismissed: false,
-        firstView: null,
-    })
-
-    const getPrices = useCallback(getPricesImpl, [enabledExchanges, fees, quote, setHistory])
-    const handleCoinChange = useCallback(
-        (nextCoin: string) => {
-            setLocalCoin(nextCoin)
-            setCoin(nextCoin)
-        },
-        [setCoin],
-    )
-    const handleSideChange = useCallback(
-        (nextSide: 'buy' | 'sell') => {
-            setLocalSide(nextSide)
-            setSide(nextSide)
-        },
-        [setSide],
-    )
-
-    const handleKeyPress = useCallback(
-        (e: KeyboardEvent) => {
-            if (e.key === 'Enter' && localAmountRef.current && localCoin && !isLoading) {
-                setAmount(localAmountRef.current)
-                setSide(localSide)
-                setCoin(localCoin)
-                getPrices({ side: localSide, amount: localAmountRef.current, coin: localCoin })
-            }
-        },
-        [localSide, localCoin, isLoading, setAmount, setSide, setCoin, getPrices],
-    )
-
-    useEffect(() => {
-        window.addEventListener('keypress', handleKeyPress)
-        return () => {
-            window.removeEventListener('keypress', handleKeyPress)
-        }
-    }, [handleKeyPress])
+    const getPrices = useCallback(getPricesImpl, [enabledExchanges, fees, setHistory])
 
     useEffect(
         () => () => {
@@ -388,18 +326,8 @@ const PriceLookup = () => {
     )
 
     useEffect(() => {
-        setLocalAmount(amount)
-        localAmountRef.current = amount
+        setLocalAmount(amount ?? '1')
     }, [amount])
-
-    // Sync local state with query state when they change externally (e.g., from history)
-    useEffect(() => {
-        setLocalSide(side)
-    }, [side])
-
-    useEffect(() => {
-        setLocalCoin(coin)
-    }, [coin])
 
     useEffect(() => {
         if (initialAutoFetchCheckedRef.current) {
@@ -420,7 +348,7 @@ const PriceLookup = () => {
 
         lastAutoFetchKeyRef.current = autoFetchKey
 
-        getPrices({ side, amount, coin })
+        getPrices({ side, amount, coin, quote })
     }, [amount, coin, getPrices, quote, side])
 
     useEffect(() => {
@@ -520,7 +448,7 @@ const PriceLookup = () => {
             if (exchangesToFetch.length > 0) {
                 setLoadingWithdrawalFees((prev) => ({
                     ...prev,
-                    ...Object.fromEntries(exchangesToFetch.map((e) => [e, true])),
+                    ...Object.fromEntries(exchangesToFetch.map((e) => [`${e}-${resultCoin}`, true])),
                 }))
 
                 Promise.all(
@@ -528,7 +456,7 @@ const PriceLookup = () => {
                         const key = `${exchange}-${resultCoin}`
                         fetchedWithdrawalFeesRef.current.add(key)
                         await fetchWithdrawalFees(exchange, resultCoin)
-                        setLoadingWithdrawalFees((prev) => ({ ...prev, [exchange]: false }))
+                        setLoadingWithdrawalFees((prev) => ({ ...prev, [key]: false }))
                     }),
                 ).catch((error: unknown) => {
                     console.error('Error fetching withdrawal fees:', error)
@@ -537,14 +465,11 @@ const PriceLookup = () => {
         }
     }, [priceQueryResult.best, resultCoin, fetchWithdrawalFees])
 
-    async function getPricesImpl({ side, amount, coin }: PriceQueryParams) {
-        if (!amount) {
+    async function getPricesImpl({ side, amount, coin, quote = 'AUD' }: PriceQueryParams) {
+        if (!(isValidAmount(amount) && coin && quote && Object.values(enabledExchanges).some(Boolean))) {
             return
         }
-        const floatAmount = Number.parseFloat(amount)
-        if (!(floatAmount && coin)) {
-            return
-        }
+        const floatAmount = Number(amount)
         const queryId = priceQueryIdRef.current + 1
         priceQueryIdRef.current = queryId
         let activeAttemptController: AbortController | undefined
@@ -553,39 +478,15 @@ const PriceLookup = () => {
         try {
             activePriceQueryRef.current?.abort()
             posthog.capture('price-lookup', { side, amount: floatAmount, coin })
-            setHistory((prev) => {
-                const latest = prev[0]
-                if (
-                    latest?.coin === coin &&
-                    latest.side === side &&
-                    latest.amount === amount &&
-                    latest.quote === quote
-                ) {
-                    return prev
-                }
-
-                const exists = prev.find((h) => h.coin === coin && h.side === side && h.amount === amount)
-                const nextHistory = exists
-                    ? [
-                          { quote, side, amount, coin },
-                          ...prev.filter((h) => h.coin !== coin || h.side !== side || h.amount !== amount),
-                      ]
-                    : [{ quote, side, amount, coin }, ...prev]
-
-                return nextHistory.slice(0, 6)
-            })
+            setHistory((prev) => recentComparisons(prev ?? [], { quote, side, amount, coin }))
             setIsLoading(true)
             setPriceQueryError(undefined)
-            requestAnimationFrame(() => {
-                const queryBoxRect = queryBoxRef.current?.getBoundingClientRect()
-                if (queryBoxRect) {
-                    window.scrollTo({
-                        top: window.scrollY + queryBoxRect.top - 80,
-                        left: 0,
-                        behavior: 'auto',
-                    })
-                }
-            })
+            setPriceQueryProgress(undefined)
+            setHideFiltered(true)
+            setTableData([])
+            setPriceQueryResult({ best: [], errors: [] })
+            setResultInput(DEBUG ? mockQuery : { side, amount, coin, quote })
+
             if (DEBUG) {
                 setPriceQueryResult(mockData)
             } else {
@@ -630,10 +531,6 @@ const PriceLookup = () => {
                                 return
                             }
                             if (event.type === 'start') {
-                                if (attempt === 1) {
-                                    setPriceQueryResult({ best: [], errors: [] })
-                                    setResultInput({ side, amount, coin, quote })
-                                }
                                 setPriceQueryProgress({ completed: 0, total: event.total })
                                 return
                             }
@@ -682,360 +579,215 @@ const PriceLookup = () => {
         }
     }
 
-    function handleHistoryClick(data: PriceQueryParams) {
-        if (!isLoading) {
-            setSide(data.side)
-            setAmount(data.amount.toString())
-            setCoin(data.coin)
-            setLocalSide(data.side)
-            setLocalAmount(data.amount.toString())
-            setLocalCoin(data.coin)
-            getPrices(data).catch(() => {
-                return
-            })
-        }
-    }
-
-    const showPriceLookupTable = isLoading || Boolean(resultInput)
-    const resultsReady = priceQueryResult.best.length > 0 && resultInput
-    const submitDisabled = useMemo(() => !(localAmount && localCoin) || isLoading, [localAmount, localCoin, isLoading])
-
-    // Check if banner should be shown
     useEffect(() => {
-        if (!(wayexBannerState.dismissed || wayexBannerState.firstView)) {
-            setWayexBannerState((prev) => {
-                if (prev.firstView) {
-                    return prev
-                }
-
-                return {
-                    ...prev,
-                    firstView: new Date().toISOString(),
-                }
-            })
+        if (resultInput) {
+            resultsRef.current?.focus({ preventScroll: true })
+            resultsRef.current?.scrollIntoView({ block: 'start' })
         }
-    }, [wayexBannerState.dismissed, wayexBannerState.firstView, setWayexBannerState])
+    }, [resultInput])
 
-    const showWayexBanner = useMemo(() => {
-        if (wayexBannerState.dismissed) {
-            return false
+    function compare(input: PriceQueryParams) {
+        if (isLoading) {
+            return
         }
-
-        if (!wayexBannerState.firstView) {
-            return true
-        }
-
-        // Check if a week has passed since first view and if date is before November 1 2025
-        const daysSinceFirstView = differenceInDays(new Date(), new Date(wayexBannerState.firstView))
-        const isBeforeNovember2025 = new Date() < new Date('2025-11-01')
-        return daysSinceFirstView < BANNER_EXPIRY_DAYS && isBeforeNovember2025
-    }, [wayexBannerState.dismissed, wayexBannerState.firstView])
-
-    const handleDismissBanner = () => {
-        setWayexBannerState((prev) => ({
-            ...prev,
-            dismissed: true,
-        }))
+        setSide(input.side)
+        setLocalAmount(input.amount)
+        setAmount(input.amount)
+        setCoin(input.coin)
+        setQuote(input.quote ?? 'AUD')
+        getPrices(input)
     }
 
-    const [enabledExchangesCount, totalExchangesCount] = useMemo(() => {
-        return [Object.values(enabledExchanges).filter(Boolean).length, Object.keys(enabledExchanges).length]
-    }, [enabledExchanges])
-
-    const enabledExchangesText = useMemo(() => {
-        return `${enabledExchangesCount}/${totalExchangesCount} Exchanges enabled`
-    }, [enabledExchangesCount, totalExchangesCount])
-
-    const pepperstoneCryptoBannerMessage = (
-        <ul className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <li className="flex items-start gap-1 sm:items-center sm:gap-2">
-                <HugeiconsIcon className="size-5 shrink-0 sm:size-6" icon={CheckmarkSquare02Icon} strokeWidth={2} />
-                <span>Flat 0.1% trade fees</span>
-            </li>
-            <li className="flex items-start gap-1 sm:items-center sm:gap-2">
-                <HugeiconsIcon className="size-5 shrink-0 sm:size-6" icon={CheckmarkSquare02Icon} strokeWidth={2} />
-                <span>Dynamic network withdrawal fees</span>
-            </li>
-        </ul>
-    )
+    const enabled = Object.keys(enabledExchanges).filter((key) => enabledExchanges[key])
+    const featured = ['binance', 'coinbase', 'kraken', 'coinspot']
+    const exchangePreview = [...new Set([...featured, ...enabled])].filter((key) => enabledExchanges[key]).slice(0, 4)
+    const submitDisabled = !(isValidAmount(localAmount) && enabled.length) || isLoading
+    const progress =
+        priceQueryProgress && priceQueryProgress.total > 0
+            ? `${priceQueryProgress.completed} of ${priceQueryProgress.total}`
+            : ''
 
     return (
         <>
-            {showWayexBanner && (
-                <div className="relative z-20 w-full space-x-2 bg-linear-to-r from-blue-500 via-blue-300 to-blue-500 px-4 py-2 text-center text-sm sm:text-base dark:from-blue-800 dark:via-blue-500 dark:to-blue-800">
-                    <a
-                        className="inline-flex cursor-pointer items-center hover:underline"
-                        href={getExchangeUrl('wayex')}
-                        target="_blank"
-                    >
-                        🎉 New Exchange{' '}
-                        <ExchangeIcon className="mx-1 px-1" exchange="wayex" labelClassName="font-bold" withLabel /> has
-                        been added!{' '}
-                    </a>
+            <section aria-label="Compare prices" className="trade-card">
+                <div className="flex items-center justify-between">
+                    <TextSwitch setSide={setSide} side={side} />
+                    <div className="flex gap-1 text-muted-foreground">
+                        <PriceHistoryDropdown disabled={isLoading} raiseHistory={compare} />
+                        <FeeParams />
+                    </div>
+                </div>
+                <form
+                    className="amount-box"
+                    id="comparison-form"
+                    onSubmit={(event) => {
+                        event.preventDefault()
+                        if (!submitDisabled) {
+                            compare({ amount: localAmount, coin: selectedCoin, side, quote })
+                        }
+                    }}
+                >
+                    <div className="min-w-0 flex-1">
+                        <label htmlFor="amount">Amount to {side}</label>
+                        <input
+                            aria-invalid={localAmount !== '' && !isValidAmount(localAmount)}
+                            id="amount"
+                            inputMode="decimal"
+                            min="0"
+                            onChange={(event) => setLocalAmount(event.target.value)}
+                            placeholder="0.00"
+                            ref={amountRef}
+                            required
+                            step="any"
+                            type="number"
+                            value={localAmount}
+                        />
+                    </div>
+                    <Combobox optionType="Coin" setValue={setCoin} value={selectedCoin} />
+                </form>
+                <div className="quick-coins">
+                    {quickSelectCoins.map((symbol) => (
+                        <button
+                            aria-pressed={symbol === selectedCoin}
+                            key={symbol}
+                            onClick={() => setCoin(symbol)}
+                            type="button"
+                        >
+                            <Coin className="size-[18px]" symbol={symbol} />
+                            {symbol}
+                        </button>
+                    ))}
+                </div>
+                <div className="quote-row">
+                    <span>Price in</span>
+                    <Combobox optionType="Quote" setValue={setQuote} value={quote} />
+                </div>
+                <button className="compare-button" disabled={submitDisabled} form="comparison-form" type="submit">
+                    {isLoading ? (
+                        <>
+                            <Spinner /> Comparing {progress}
+                        </>
+                    ) : (
+                        <>
+                            Compare prices <ArrowRight />
+                        </>
+                    )}
+                </button>
+                {localAmount !== '' && !isValidAmount(localAmount) && (
+                    <p className="mt-3 text-center text-red-500 text-sm" role="alert">
+                        Enter an amount greater than zero.
+                    </p>
+                )}
+            </section>
+            <GeneralSettings>
+                <button className="exchange-count" type="button">
+                    <span aria-hidden="true" className="flex -space-x-1.5">
+                        {exchangePreview.map((exchange) => (
+                            <ExchangeIcon className="exchange-avatar" exchange={exchange} key={exchange} />
+                        ))}
+                    </span>
+                    {enabled.length
+                        ? `${enabled.length} exchange${enabled.length === 1 ? '' : 's'} enabled`
+                        : 'Choose exchanges to compare'}
+                    <ChevronRight className="size-4" />
+                </button>
+            </GeneralSettings>
+            {resultInput && (
+                <section aria-label="Comparison results" className="results" ref={resultsRef} tabIndex={-1}>
+                    <div className="flex flex-wrap items-center justify-between gap-3 py-4">
+                        <div className="flex min-w-0 items-center gap-2">
+                            <h2
+                                aria-live="polite"
+                                className="flex min-w-0 flex-wrap items-center gap-2 font-semibold text-xl tracking-tight [overflow-wrap:anywhere]"
+                            >
+                                <span className="capitalize">{resultInput.side}</span>
+                                {resultInput.amount}
+                                <Coin symbol={resultInput.coin} />
+                                {resultInput.coin} in {resultInput.quote}
+                            </h2>
+                            <button
+                                aria-label="Edit comparison"
+                                className="grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
+                                onClick={() => {
+                                    amountRef.current?.focus({ preventScroll: true })
+                                    amountRef.current?.select()
+                                    window.scrollTo({ top: 0 })
+                                }}
+                                title="Edit comparison"
+                                type="button"
+                            >
+                                <Pencil className="size-4" />
+                            </button>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <LabeledSwitch
+                                checked={includeWithdrawalFees}
+                                label="Include withdrawal fees"
+                                onCheckedChange={setIncludeWithdrawalFees}
+                            />
+                            <HybridTooltip>
+                                <HybridTooltipTrigger aria-label="About withdrawal fees">
+                                    <HelpCircle className="size-4" />
+                                </HybridTooltipTrigger>
+                                <HybridTooltipContent>
+                                    Include the {resultInput.coin} withdrawal fee in each total.
+                                </HybridTooltipContent>
+                            </HybridTooltip>
+                        </div>
+                    </div>
+                    {isLoading && (
+                        <output className="query-progress block">
+                            <span className="sr-only">Checking exchanges {progress}</span>
+                            <div
+                                style={{
+                                    transform: `scaleX(${priceQueryProgress ? priceQueryProgress.completed / (priceQueryProgress.total || 1) : 0})`,
+                                }}
+                            />
+                        </output>
+                    )}
+                    <PriceLookupTable
+                        bestAvgPrice={bestAvgPrice}
+                        errors={priceQueryResult.errors}
+                        hideFiltered={hideFiltered}
+                        includeWithdrawalFees={includeWithdrawalFees}
+                        isLoading={isLoading}
+                        loadingWithdrawalFees={loadingWithdrawalFees}
+                        resultInput={resultInput}
+                        setHideFiltered={setHideFiltered}
+                        tableData={tableData}
+                        withdrawalFees={finalWithdrawalFees}
+                    />
+                    {priceQueryResult.best.length > 0 && (
+                        <p className="mt-4 text-center text-muted-foreground text-sm">
+                            Support CoinStacker by signing up through our exchange links or{' '}
+                            <a className="underline underline-offset-4" href="https://ko-fi.com/simonbechard">
+                                buying us a coffee
+                            </a>
+                            .
+                        </p>
+                    )}
+                </section>
+            )}
+            {priceQueryError && (
+                <div
+                    aria-live="assertive"
+                    className="fixed right-4 bottom-4 z-50 flex max-w-sm items-center gap-3 rounded-lg border border-red-500/40 bg-red-950 px-4 py-3 text-red-50 shadow-xl"
+                    role="alert"
+                >
+                    <CircleAlert aria-hidden="true" className="size-5 shrink-0 text-red-400" />
+                    <span className="font-medium text-sm">{priceQueryError}</span>
                     <button
-                        aria-label="Dismiss banner"
-                        className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-1 hover:bg-blue-600/50"
-                        onClick={handleDismissBanner}
+                        aria-label="Dismiss error"
+                        className="ml-2 rounded p-1 text-red-200 hover:bg-red-900 hover:text-white"
+                        onClick={() => setPriceQueryError(undefined)}
                         type="button"
                     >
-                        <X className="size-4" />
+                        <X aria-hidden="true" className="size-4" />
                     </button>
                 </div>
             )}
-            <div className={'z-20 mb-8 flex w-full flex-col items-center justify-center'}>
-                <NewExchangeBanner
-                    anchorDate="2026-03-10"
-                    dismissKey="pepperstonecrypto-new-exchange-banner"
-                    iconSrc={getExchangeLogo('pepperstonecrypto')}
-                    message={pepperstoneCryptoBannerMessage}
-                    title="Pepperstone Crypto"
-                />
-                <Card
-                    className={
-                        'relative my-4 flex w-full max-w-2xl select-none flex-col items-center justify-center gap-4 border py-8 pb-4 font-bold text-lg sm:mt-4'
-                    }
-                    ref={queryBoxRef}
-                >
-                    <PriceHistoryDropdown
-                        className={'absolute top-2 left-2 bg-transparent'}
-                        raiseHistory={handleHistoryClick}
-                    />
-                    <div className={'absolute top-2 right-2 flex gap-2'}>
-                        <Combobox
-                            className={'w-fit bg-card'}
-                            options={['AUD', 'USD', 'USDT', 'USDC'].map((q) => ({
-                                value: q,
-                                label: (
-                                    <div className={'flex items-center gap-2 font-semibold text-lg'} key={q}>
-                                        {q}
-                                    </div>
-                                ),
-                            }))}
-                            optionType={'Quote'}
-                            setValue={setQuote}
-                            value={quote}
-                        />
-                        <FeeParams />
-                    </div>
-                    <div className="mt-8 w-full max-w-[16rem] sm:mt-0">
-                        <TextSwitch setSide={handleSideChange} side={localSide} />
-                    </div>
-                    <div className={'flex gap-2'}>
-                        <Input
-                            className={'w-24 text-right text-lg ring-0 focus-visible:ring-0 sm:w-40'}
-                            onBlur={() => setAmount(localAmount)}
-                            onChange={(e) => {
-                                setLocalAmount(e.target.value)
-                                localAmountRef.current = e.target.value
-                            }}
-                            type={'number'}
-                            value={localAmount}
-                        />
-                        <Combobox
-                            className={'w-[160px] bg-card'}
-                            options={markets.map((market) => ({
-                                value: market,
-                                label: (
-                                    <div className={'flex items-center gap-2 font-semibold text-lg'} key={market}>
-                                        <Coin symbol={market} />
-                                        {market}
-                                    </div>
-                                ),
-                            }))}
-                            optionType={'Coin'}
-                            setValue={handleCoinChange}
-                            value={localCoin}
-                        />
-                    </div>
-                    <div>
-                        {quickSelectCoins.map((coin) => (
-                            <Badge
-                                className={'group h-8 cursor-pointer gap-2 border hover:border-slate-400'}
-                                key={coin}
-                                onClick={() => handleCoinChange(coin)}
-                                variant={'outline'}
-                            >
-                                <Coin className={cn('size-4 group-hover:text-slate-300')} symbol={coin} />
-                                {coin}
-                            </Badge>
-                        ))}
-                    </div>
-                    <div className={'flex w-full justify-center'}>
-                        <Button
-                            aria-label="Search for prices"
-                            className={'mx-4 w-fit rounded-lg font-bold text-base text-black'}
-                            data-loading={isLoading}
-                            disabled={submitDisabled}
-                            onClick={() => {
-                                setAmount(localAmountRef.current)
-                                setSide(localSide)
-                                setCoin(localCoin)
-                                getPrices({ side: localSide, amount: localAmountRef.current, coin: localCoin })
-                            }}
-                            variant={'default'}
-                        >
-                            <span className={'grid place-items-center'}>
-                                <span
-                                    className={cn(
-                                        'col-start-1 row-start-1 flex items-center gap-2',
-                                        isLoading && 'invisible',
-                                    )}
-                                >
-                                    <Search className={'size-4'} strokeWidth={3} />
-                                    Compare Prices
-                                </span>
-                                <span
-                                    aria-hidden="true"
-                                    className={cn(
-                                        'invisible col-start-1 row-start-1 flex items-center justify-center',
-                                        isLoading && 'visible',
-                                    )}
-                                >
-                                    <Spinner className={'size-5'} />
-                                </span>
-                            </span>
-                        </Button>
-                    </div>
-                    {isLoading ? (
-                        <TextShimmer className="text-xs" duration={1}>
-                            {priceQueryProgress
-                                ? `Checking exchanges… ${priceQueryProgress.completed} of ${priceQueryProgress.total}`
-                                : 'Checking exchanges…'}
-                        </TextShimmer>
-                    ) : (
-                        <span className={'font-medium text-slate-600 text-xs'}>{enabledExchangesText}</span>
-                    )}
-                </Card>
-                {showPriceLookupTable && (
-                    <div className={cn('flex w-full flex-col items-center', isLoading && 'min-h-dvh')}>
-                        <div className="relative w-full max-w-4xl">
-                            {resultsReady && (
-                                <div className="left-0 mx-auto mb-8 flex w-fit items-center gap-2 sm:absolute sm:-bottom-2 sm:mb-0">
-                                    <HowDialog />
-                                </div>
-                            )}
-                            <div className="mt-4 flex h-6 w-full items-center justify-start font-bold text-sm sm:justify-center">
-                                {resultsReady && (
-                                    <SummaryTab
-                                        amount={resultInput.amount || ''}
-                                        coin={resultInput.coin || ''}
-                                        quote={resultInput.quote || ''}
-                                        side={resultInput.side}
-                                    />
-                                )}
-                            </div>
-                            <div className="absolute right-0 bottom-0 flex flex-col items-end">
-                                <div className="flex items-center gap-2">
-                                    <LabeledSwitch
-                                        checked={includeWithdrawalFees}
-                                        label="Withdrawal Fee"
-                                        onCheckedChange={setIncludeWithdrawalFees}
-                                    />
-                                    <HybridTooltip>
-                                        <HybridTooltipTrigger>
-                                            <HelpCircle className={'size-4'} />
-                                        </HybridTooltipTrigger>
-                                        <HybridTooltipContent className={'dark:border-slate-600'}>
-                                            <p>{`Add the exchanges ${resultInput?.coin ? ` ${resultInput.coin}` : ''} withdrawal fee to total price.`}</p>
-                                        </HybridTooltipContent>
-                                    </HybridTooltip>
-                                </div>
-                            </div>
-                        </div>
-                        <PriceLookupTable
-                            bestAvgPrice={bestAvgPrice}
-                            coin={resultInput?.coin || ''}
-                            hideFiltered={hideFiltered}
-                            includeWithdrawalFees={includeWithdrawalFees}
-                            isLoading={isLoading}
-                            loadingWithdrawalFees={loadingWithdrawalFees}
-                            priceQueryResult={priceQueryResult}
-                            quote={resultInput?.quote || quote}
-                            resultInput={resultInput}
-                            setHideFiltered={setHideFiltered}
-                            tableData={deferredTableData}
-                            withdrawalFees={finalWithdrawalFees}
-                        />
-                    </div>
-                )}
-                {priceQueryResult.best.length > 0 && (
-                    <div
-                        className={
-                            'w-full max-w-4xl pb-4 pl-4 text-slate-400 text-sm leading-4 sm:pl-12 dark:text-slate-600'
-                        }
-                    >
-                        <span className={'mt-2 flex w-fit items-start justify-start gap-1 px-2 dark:bg-slate-950'}>
-                            <CornerLeftUp className={'size-4'} />
-                            Want to support CoinStacker?
-                        </span>
-                        <span className={'flex w-fit justify-start gap-2 px-2 dark:bg-slate-950'}>
-                            Sign up to a new exchange using the referral links above.
-                        </span>
-                        <a
-                            className={
-                                'flex w-fit justify-start gap-2 px-2 text-slate-600 underline underline-offset-4 hover:text-amber-600 dark:bg-slate-950 dark:text-slate-400 dark:dark:hover:text-amber-400'
-                            }
-                            href={'https://ko-fi.com/simonbechard'}
-                        >
-                            or buy us a coffee! ☕
-                        </a>
-                    </div>
-                )}
-                {priceQueryError && (
-                    <div
-                        aria-live="assertive"
-                        className="fixed right-4 bottom-4 z-50 flex max-w-sm items-center gap-3 rounded-lg border border-red-500/40 bg-red-950 px-4 py-3 text-red-50 shadow-xl"
-                        role="alert"
-                    >
-                        <CircleAlert aria-hidden="true" className="size-5 shrink-0 text-red-400" />
-                        <span className="font-medium text-sm">{priceQueryError}</span>
-                        <button
-                            aria-label="Dismiss error"
-                            className="ml-2 rounded p-1 text-red-200 hover:bg-red-900 hover:text-white"
-                            onClick={() => setPriceQueryError(undefined)}
-                            type="button"
-                        >
-                            <X aria-hidden="true" className="size-4" />
-                        </button>
-                    </div>
-                )}
-            </div>
         </>
     )
 }
 
 export default PriceLookup
-
-const SummaryTab = React.forwardRef<
-    HTMLDivElement,
-    {
-        side: 'buy' | 'sell'
-        amount: string
-        coin: string
-        quote: string
-    }
->(({ side, amount, coin, quote }, ref) => {
-    return (
-        <div
-            className={cn(
-                'flex items-center gap-2 rounded-t-md border bg-card px-2 capitalize',
-                side === 'buy' ? 'border-emerald-800' : 'border-red-800',
-            )}
-            ref={ref}
-        >
-            <div
-                className={cn(
-                    side === 'buy' ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400',
-                )}
-            >
-                {side}
-            </div>
-            <div>{amount}</div>
-            <Coin className={'size-6'} symbol={coin} />
-            <div>{coin}</div>
-            <div className="text-slate-500">for {quote}</div>
-        </div>
-    )
-})
-
-SummaryTab.displayName = 'SummaryTab'

@@ -1,76 +1,56 @@
-import { useState } from 'react'
+'use client'
+
+import { CircleHelp } from 'lucide-react'
 import { Credenza, CredenzaContent, CredenzaDescription, CredenzaTitle, CredenzaTrigger } from '@/components/Credenza'
 import { Button } from './ui/button'
-import { ScrollArea } from './ui/scroll-area'
 
-const HighlightedText = ({ children }: { children: React.ReactNode }) => (
-    <span className="rounded-md bg-muted px-1">{children}</span>
-)
-
-const HowCredenza = () => {
-    const [open, setOpen] = useState(false)
+export default function HowDialog() {
     return (
-        <Credenza onOpenChange={setOpen} open={open}>
+        <Credenza>
             <CredenzaTrigger asChild>
-                <Button className="text-default" onClick={() => setOpen(true)} variant={'link'}>
-                    How are these prices calculated?
+                <Button aria-label="How it works" className="gap-2 px-3" variant="ghost">
+                    <CircleHelp className="size-5 sm:size-4" />
+                    <span className="hidden sm:inline">How it works</span>
                 </Button>
             </CredenzaTrigger>
-            <CredenzaContent
-                className="h-fit bg-card p-2 pt-6 transition-all duration-1000 sm:p-6"
-                onOpenAutoFocus={(e) => e.preventDefault()}
-            >
-                <ScrollArea className="overflow-y-auto">
-                    <CredenzaTitle className="text-left">How are these prices calculated?</CredenzaTitle>
-                    <CredenzaDescription className="pb-8 text-left">
-                        By simulating a market order on each exchange.
-                    </CredenzaDescription>
-                    <CredenzaTitle className="text-left">What is a market order?</CredenzaTitle>
-                    <CredenzaDescription className="pb-8 text-left">
-                        A market order is an order to buy or sell at the price currently available on the exchange.
-                    </CredenzaDescription>
-                    <CredenzaTitle className="mt-4 text-left">Example:</CredenzaTitle>
-                    <div className="mt-2 grid grid-cols-12 gap-2 text-sm">
-                        <div className="col-span-7 space-y-4 font-medium">
-                            <p>Say if you wanted to buy 1.5 BTC. The price would be calculated as follows:</p>
-                            <ul className="list-disc space-y-2 pl-4">
-                                <li>The first 1.0 BTC would be bought at $105,000 = $105,000</li>
-                                <li>The next 0.5 BTC would be bought at $110,000 = $55,000</li>
-                                <li>
-                                    The <span className="px-1 font-bold">total cost</span> would be:
-                                    <br />
-                                    $105,000 + $55,000 =<HighlightedText>$160,000</HighlightedText>
-                                </li>
-                                <li>
-                                    The <span className="px-1 font-bold">average price</span> would be:
-                                    <br />
-                                    $160,000 / 1.5 BTC =<HighlightedText>$106,667</HighlightedText>
-                                </li>
-                            </ul>
+            <CredenzaContent className="gap-5 overflow-y-auto bg-card p-6 pb-10 sm:pb-6">
+                <CredenzaTitle>How it works</CredenzaTitle>
+                <CredenzaDescription>
+                    Choose how much crypto to buy or sell. CoinStacker simulates a market order on each enabled
+                    exchange. No trades are placed.
+                </CredenzaDescription>
+                <div className="space-y-2 text-sm">
+                    <h3 className="font-semibold">Why the amount matters</h3>
+                    <p className="text-muted-foreground">
+                        Your order may fill at several prices. For example, buying 1.5 BTC might take two orders.
+                    </p>
+                    <dl className="space-y-2 rounded-xl bg-muted p-4 tabular-nums">
+                        <div className="flex justify-between">
+                            <dt>1 BTC at $105,000</dt>
+                            <dd>$105,000</dd>
                         </div>
-                        <div className="col-span-5 mt-2 grid grid-cols-2 text-right font-mono text-black text-sm dark:text-white">
-                            <div className="font-medium">Price</div>
-                            <div className="font-medium">Amount</div>
-                            <div className="bg-red-100 p-2 dark:bg-red-900/50">$115,000</div>
-                            <div className="bg-red-100 p-2 dark:bg-red-900/50">2.0</div>
-                            <div className="bg-red-100 p-2 dark:bg-red-900/50">$110,000</div>
-                            <div className="bg-red-100 p-2 dark:bg-red-900/50">3.0</div>
-                            <div className="bg-red-100 p-2 dark:bg-red-900/50">$105,000</div>
-                            <div className="bg-red-100 p-2 dark:bg-red-900/50">1.0</div>
-                            <div className="col-span-2">&nbsp;</div>
-                            <div className="bg-green-100 p-2 dark:bg-green-900/50">$100,000</div>
-                            <div className="bg-green-100 p-2 dark:bg-green-900/50">2.0</div>
-                            <div className="bg-green-100 p-2 dark:bg-green-900/50">$95,000</div>
-                            <div className="bg-green-100 p-2 dark:bg-green-900/50">4.0</div>
-                            <div className="bg-green-100 p-2 dark:bg-green-900/50">$90,000</div>
-                            <div className="bg-green-100 p-2 dark:bg-green-900/50">6.0</div>
+                        <div className="flex justify-between">
+                            <dt>0.5 BTC at $110,000</dt>
+                            <dd>$55,000</dd>
                         </div>
-                    </div>
-                </ScrollArea>
-                <div className="grid gap-2 py-4" />
+                        <div className="flex justify-between border-t pt-2 font-medium">
+                            <dt>Before fees</dt>
+                            <dd>$160,000</dd>
+                        </div>
+                        <div className="flex justify-between">
+                            <dt>Average per BTC</dt>
+                            <dd>$106,667</dd>
+                        </div>
+                    </dl>
+                </div>
+                <div className="space-y-2 text-sm">
+                    <h3 className="font-semibold">How we rank exchanges</h3>
+                    <p className="text-muted-foreground">
+                        We include trading fees and rank by the lowest cost to buy or highest proceeds from selling. You
+                        can set custom trading fees before comparing and include withdrawal fees in the results.
+                    </p>
+                </div>
             </CredenzaContent>
         </Credenza>
     )
 }
-
-export default HowCredenza

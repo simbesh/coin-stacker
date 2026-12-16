@@ -3,7 +3,9 @@
 
 Compare prices across Australian exchanges and find the best price for your next trade.
 
-Includes fees and orderbook liquidity in the price comparison.
+The comparison starts at 1 BTC in AUD. Choose Buy or Sell, enter an amount and select a currency. Prices include trading fees and order book liquidity. Expand any result to inspect its costs or turn on withdrawal fees to include them in the ranking. Recent comparisons are saved in this browser.
+
+Use the palette button in the header to choose a colour theme. Follow trade switches between Tasman for Buy and Reef for Sell. The sun and moon button switches between light and dark mode independently. Both preferences are saved in this browser.
 
 ![coinstacker-screenshot](./.github/screenshot-2026.png)
 

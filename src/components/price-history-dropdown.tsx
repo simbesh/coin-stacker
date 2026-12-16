@@ -3,73 +3,67 @@
 import { useLocalStorage } from '@uidotdev/usehooks'
 import { History } from 'lucide-react'
 import posthog from 'posthog-js'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import Coin from '@/components/CoinIcon'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { LocalStorageKeys } from '@/lib/constants'
-import { cn } from '@/lib/utils'
 import type { PriceQueryParams } from '@/types/types'
 
-interface Props {
-    className?: string
+export function PriceHistoryDropdown({
+    raiseHistory,
+    disabled,
+}: {
     raiseHistory: (data: PriceQueryParams) => void
-}
-
-export function PriceHistoryDropdown({ className, raiseHistory }: Props) {
-    const [historyOpen, setHistoryOpen] = useState(false)
+    disabled: boolean
+}) {
+    const [open, setOpen] = useState(false)
     const [history] = useLocalStorage<PriceQueryParams[]>(LocalStorageKeys.PriceQueryHistory, [])
 
-    useEffect(() => {
-        if (historyOpen) {
-            posthog.capture('open-price-history', { 'history-count': history.length })
-        }
-    }, [historyOpen])
-
     return (
-        <Popover onOpenChange={setHistoryOpen} open={historyOpen}>
+        <Popover
+            onOpenChange={(next) => {
+                setOpen(next)
+                if (next) {
+                    posthog.capture('open-price-history', { 'history-count': history.length })
+                }
+            }}
+            open={open}
+        >
             <PopoverTrigger asChild>
                 <Button
-                    aria-label="Open Price Query History"
-                    className={className}
-                    disabled={history.length === 0}
+                    aria-label="Recent comparisons"
+                    disabled={disabled}
                     size="icon"
-                    variant="outline"
+                    title="Recent comparisons"
+                    type="button"
+                    variant="ghost"
                 >
-                    <History className="size-[1.2rem]" />
+                    <History className="size-5" />
                 </Button>
             </PopoverTrigger>
-            <PopoverContent className="max-w-fit">
-                <table className="">
-                    {history.map((x) => (
-                        <tr
-                            className="my-2 cursor-pointer items-center rounded-md font-semibold hover:ring-1 hover:ring-slate-600"
-                            key={`${x.side}${x.amount}${x.coin}`}
-                            onClick={() => {
-                                raiseHistory(x)
-                                setHistoryOpen(false)
-                            }}
-                        >
-                            <td className={'p-1'}>
-                                <div
-                                    className={cn(
-                                        'w-12 rounded-sm py-0.5 text-center font-bold text-xs uppercase sm:font-semibold',
-                                        x.side === 'buy'
-                                            ? 'bg-green-100 text-green-500 ring-1 ring-green-500 dark:bg-green-950 dark:text-green-500 dark:ring-green-500'
-                                            : 'bg-red-100 text-red-500 ring-1 ring-red-500 dark:bg-red-950 dark:text-red-500 dark:ring-red-500',
-                                    )}
-                                >
-                                    {x.side}
-                                </div>
-                            </td>
-                            <td className={'ml-auto w-fit p-1 pr-2 text-right'}>{x.amount}</td>
-                            <td className={'flex w-fit items-center gap-1.5 p-1 text-right'}>
-                                <Coin className={'size-4'} symbol={x.coin} />
-                                {x.coin}
-                            </td>
-                        </tr>
-                    ))}
-                </table>
+            <PopoverContent align="end" className="p-2" collisionPadding={12}>
+                <h3 className="p-2 font-semibold text-sm">Recent comparisons</h3>
+                {history.length === 0 && (
+                    <p className="p-2 text-muted-foreground text-sm">Your last six comparisons will appear here.</p>
+                )}
+                {history.map((item) => (
+                    <button
+                        className="flex w-full items-center gap-2 rounded-lg p-2 text-sm hover:bg-accent"
+                        key={`${item.side}-${item.amount}-${item.coin}-${item.quote}`}
+                        onClick={() => {
+                            raiseHistory(item)
+                            setOpen(false)
+                        }}
+                        type="button"
+                    >
+                        <Coin symbol={item.coin} />
+                        <span className="truncate">
+                            <span className="capitalize">{item.side}</span> {item.amount} {item.coin}
+                        </span>
+                        <span className="ml-auto text-muted-foreground">{item.quote ?? 'AUD'}</span>
+                    </button>
+                ))}
             </PopoverContent>
         </Popover>
     )

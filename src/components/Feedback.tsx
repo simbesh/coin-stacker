@@ -1,3 +1,5 @@
+'use client'
+
 import { captureException } from '@sentry/nextjs'
 import { CheckCircle, MessageCircleHeart, Send } from 'lucide-react'
 import posthog from 'posthog-js'
@@ -96,16 +98,16 @@ const Feedback = () => {
             <DialogTrigger asChild>
                 <Button
                     aria-label="Open Feedback Dialog"
-                    className={'group gap-2 text-base'}
+                    className={'group gap-2 px-3'}
                     onClick={() => posthog.capture('open-feedback')}
                     variant={'ghost'}
                 >
-                    <MessageCircleHeart className={'size-5 transition-color duration-200 group-hover:text-primary'} />
+                    <MessageCircleHeart className={'size-4 transition-colors duration-200 group-hover:text-primary'} />
                     <span className={''}>Feedback</span>
                 </Button>
             </DialogTrigger>
             <DialogContent
-                className="h-fit bg-card transition-all duration-1000 sm:max-w-[425px]"
+                className="max-h-[90dvh] overflow-auto bg-card sm:max-w-[425px]"
                 onOpenAutoFocus={(e) => e.preventDefault()}
             >
                 {status && status !== 'rate-limited' ? (

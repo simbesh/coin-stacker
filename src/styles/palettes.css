@@ -1,0 +1,278 @@
+@layer base {
+    :root,
+    [data-palette="Graphite"] {
+        --night: 240 4.8% 4.1%;
+        --horizon: #0a0a0b;
+        --panel: 240 3.8% 10.2%;
+        --field: #101113;
+        --switch: 228 5.9% 16.7%;
+        --line: 220 3% 19.8%;
+        --subtle: 233 4.8% 67.1%;
+        --day: 40 20% 97.1%;
+        --deep: 33 100% 30%;
+        --primary: 43 100% 64.1%;
+        --primary-foreground: 40 83.3% 7.1%;
+        --shine: #ffe49a;
+        --tone: #ffbe24;
+        --wave: #ce820c;
+    }
+
+    [data-palette="Slate"] {
+        --night: 222 47.4% 11.2%;
+        --horizon: #020617;
+        --panel: 229 84% 4.9%;
+        --field: #0b1222;
+        --switch: 217 32.6% 17.5%;
+        --line: 216 31.5% 21.8%;
+        --subtle: 216 25.9% 72%;
+        --day: 218 44% 95.1%;
+        --deep: 32 93.5% 30.2%;
+        --primary: 43 100% 64.1%;
+        --primary-foreground: 40 83.3% 7.1%;
+        --shine: #ffe49a;
+        --tone: #ffbe24;
+        --wave: #ce820c;
+    }
+
+    [data-palette="Glacier"] {
+        --night: 219 44.8% 11.4%;
+        --horizon: #080f1e;
+        --panel: 218 37.5% 15.7%;
+        --field: #0e1728;
+        --switch: 216 33.9% 22%;
+        --line: 217 30% 27.5%;
+        --subtle: 214 31.2% 75.5%;
+        --day: 214 100% 96.9%;
+        --deep: 210 77.5% 36.7%;
+        --primary: 209 100% 76.9%;
+        --primary-foreground: 213 75% 12.5%;
+        --shine: #c2e7ff;
+        --tone: #65adff;
+        --wave: #5b80ff;
+    }
+
+    :root[data-palette="Follow trade"]:not([data-side="sell"]),
+    [data-palette="Tasman"] {
+        --night: 199 61% 8%;
+        --horizon: #051016;
+        --panel: 195 46.7% 11.8%;
+        --field: #091a21;
+        --switch: 194 37.8% 17.6%;
+        --line: 194 30.4% 22.5%;
+        --subtle: 188 18.2% 68.8%;
+        --day: 166 56.5% 95.5%;
+        --deep: 169 100% 22%;
+        --primary: 166 70.8% 62.4%;
+        --primary-foreground: 169 82.2% 8.8%;
+        --shine: #a5ffdc;
+        --tone: #37d5b4;
+        --wave: #249ace;
+    }
+
+    [data-palette="Dusk"] {
+        --night: 236 29.4% 10%;
+        --horizon: #0b0b13;
+        --panel: 240 23.1% 15.3%;
+        --field: #121220;
+        --switch: 238 22.1% 22.2%;
+        --line: 240 16.2% 26.7%;
+        --subtle: 238 20% 75.5%;
+        --day: 249 100% 97.5%;
+        --deep: 257 48.8% 49.8%;
+        --primary: 253 100% 81.6%;
+        --primary-foreground: 256 50% 16.5%;
+        --shine: #ebccff;
+        --tone: #a694ff;
+        --wave: #757cff;
+    }
+
+    [data-palette="Ember"] {
+        --night: 285 16% 9.8%;
+        --horizon: #110f14;
+        --panel: 287 12.7% 13.9%;
+        --field: #19151c;
+        --switch: 300 9.4% 20.8%;
+        --line: 321 11.3% 24.3%;
+        --subtle: 328 12.8% 73.9%;
+        --day: 22 100% 96.3%;
+        --deep: 11 64.6% 38.8%;
+        --primary: 13 100% 74.7%;
+        --primary-foreground: 353 46.2% 15.3%;
+        --shine: #ffcf9e;
+        --tone: #ff876c;
+        --wave: #e95885;
+    }
+
+    :root[data-palette="Follow trade"][data-side="sell"],
+    [data-palette="Reef"] {
+        --night: 339 43.5% 9%;
+        --horizon: #14070b;
+        --panel: 341 40% 13.7%;
+        --field: #220d14;
+        --switch: 344 37.3% 20%;
+        --line: 345 38.1% 24.7%;
+        --subtle: 346 31.1% 76.1%;
+        --day: 351 100% 97.3%;
+        --deep: 349 71.6% 41.4%;
+        --primary: 355 100% 72.9%;
+        --primary-foreground: 351 76.7% 11.8%;
+        --shine: #ffb4ae;
+        --tone: #ff5968;
+        --wave: #e03557;
+    }
+
+    :root,
+    .palette-swatch {
+        --brand: hsl(var(--primary));
+        --background: var(--day);
+        --ring: var(--deep);
+        --highlight: hsl(var(--ring));
+        --surface: color-mix(in srgb, var(--highlight) 4%, white);
+        --card: 0 0% 100%;
+        --popover: 0 0% 100%;
+        --muted-foreground: 225 6% 39%;
+        --muted: 220 12% 94%;
+        --border: 220 10% 86%;
+        --control: white;
+        --page-end: white;
+    }
+
+    :root.dark,
+    .dark .palette-swatch {
+        --background: var(--night);
+        --page-end: var(--horizon);
+        --card: var(--panel);
+        --popover: var(--panel);
+        --muted: var(--switch);
+        --muted-foreground: var(--subtle);
+        --border: var(--line);
+        --ring: var(--primary);
+        --highlight: var(--brand);
+        --surface: var(--field);
+        --control: hsl(var(--switch));
+    }
+}
+
+.palette-option {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    align-content: start;
+    min-width: 0;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--color-muted-foreground);
+    text-align: center;
+    letter-spacing: -0.02em;
+    cursor: pointer;
+}
+
+.palette-swatch {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    color: var(--highlight);
+    background: linear-gradient(
+        135deg,
+        hsl(var(--background)),
+        var(--page-end)
+    );
+    border-radius: 9px;
+    box-shadow: inset 0 0 0 1px
+        color-mix(in srgb, currentColor 24%, transparent);
+    transition: transform 180ms var(--ease-press);
+}
+
+.palette-swatch[data-palette="Follow trade"] {
+    background: linear-gradient(90deg, #081921 30%, #31151e 70%);
+}
+.light .palette-swatch[data-palette="Follow trade"] {
+    background: linear-gradient(90deg, #edfaf7 30%, #fff1f3 70%);
+}
+.light #trade-wave stop:first-child {
+    stop-color: #00705c;
+}
+.light #trade-wave stop:last-child {
+    stop-color: #b51e39;
+}
+.palette-swatch[data-palette="Follow trade"] > svg:first-child path {
+    stroke: url(#trade-wave);
+}
+.palette-swatch > svg:first-child {
+    width: 100%;
+    height: 46px;
+}
+.palette-check {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 16px;
+    height: 16px;
+    padding: 2px;
+    color: hsl(var(--background));
+    background: var(--highlight);
+    border-radius: 50%;
+    opacity: 0;
+    transform: scale(0.75);
+    transition:
+        opacity 120ms ease,
+        transform 180ms var(--ease-press);
+}
+.palette-option:has(:checked) {
+    color: var(--highlight);
+}
+.palette-option input:checked + .palette-swatch {
+    outline: 2px solid var(--highlight);
+    outline-offset: 2px;
+}
+.palette-option input:checked + .palette-swatch .palette-check {
+    opacity: 1;
+    transform: scale(1);
+}
+.palette-option input:focus-visible + .palette-swatch {
+    outline: 2px solid var(--color-foreground);
+    outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+    .palette-option:hover .palette-swatch {
+        transform: translateY(-2px);
+    }
+}
+
+@media (max-width: 375px) {
+    .palette-option {
+        font-size: 11px;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    :root[data-palette="Follow trade"]:not(:has(.trade-side :focus-visible)) {
+        & body,
+        & .site-nav,
+        & .amount-box,
+        & .quote-row,
+        & .trade-side,
+        & .quote-table {
+            transition:
+                background-color 200ms ease-out,
+                border-color 200ms ease-out,
+                color 160ms ease-out;
+        }
+        & .trade-card {
+            transition:
+                opacity 240ms ease,
+                transform 280ms var(--ease-press),
+                background-color 200ms ease-out,
+                border-color 200ms ease-out;
+        }
+        & .trade-side::before {
+            transition:
+                transform 220ms var(--ease-press),
+                background-color 200ms ease-out;
+        }
+        & .brand stop,
+        & .price-waves stop {
+            transition: stop-color 200ms ease-out;
+        }
+    }
+}

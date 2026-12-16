@@ -1,118 +1,114 @@
 'use client'
 
 import { useLocalStorage, useMediaQuery } from '@uidotdev/usehooks'
-import { Check, ChevronsUpDown, Plus } from 'lucide-react'
-import { type ReactNode, useMemo, useState } from 'react'
-import { Button } from '@/components/ui/button'
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
+import assets from 'cryptocurrency-icons/manifest.json'
+import { Check, ChevronDown, Plus } from 'lucide-react'
+import Image from 'next/image'
+import { useState } from 'react'
+import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { cn } from '@/lib/utils'
+import { markets } from '@/lib/constants'
 import Coin from './CoinIcon'
 
+const quotes = ['AUD', 'USD', 'USDT', 'USDC']
+const names = new Map(assets.map(({ symbol, name }) => [symbol, name]))
+names.set('AUD', 'Australian dollar')
+names.set('USD', 'US dollar')
+names.set('SOL', 'Solana')
+
+function CurrencyIcon({ symbol }: { symbol: string }) {
+    if (symbol === 'AUD') {
+        return <Image alt="" height={24} src="/au-flag-32.png" width={24} />
+    }
+    return <Coin className="size-6" symbol={symbol} />
+}
+
 interface Props {
-    className?: string
-    options: { label: ReactNode | string; value: string }[]
-    optionType?: string
+    optionType: 'Coin' | 'Quote'
     setValue: (value: string) => void
     value: string
 }
-export function Combobox({ className, options, value, setValue, optionType = 'option' }: Props) {
+
+export function Combobox({ optionType, value, setValue }: Props) {
     const [open, setOpen] = useState(false)
-    const [searchValue, setSearchValue] = useState('')
+    const [search, setSearch] = useState('')
+    const isSmallDevice = useMediaQuery('(max-width: 768px)')
+    const [custom, setCustom] = useLocalStorage<string[]>(`${optionType}-values`, [])
+    const options = [...new Set([...(optionType === 'Coin' ? markets : quotes), ...custom])]
+    const query = search.trim().toUpperCase()
+    const filtered = options.filter(
+        (symbol) => symbol.includes(query) || names.get(symbol)?.toUpperCase().includes(query),
+    )
     const listId = `${optionType}-combobox-list`
-    const isSmallDevice = useMediaQuery('only screen and (max-width : 768px)')
-    const [temporaryValues, setTemporaryValues] = useLocalStorage<string[]>(`${optionType}-values`, [])
-    const joinedOptions = useMemo(() => {
-        return [
-            ...options,
-            ...temporaryValues.map((value) => ({
-                value,
-                label: (
-                    <div className={'flex items-center gap-2 font-semibold text-lg'} key={value}>
-                        <Coin symbol={value} />
-                        {value}
-                    </div>
-                ),
-            })),
-        ]
-    }, [options, temporaryValues])
 
-    const filteredOptions = useMemo(() => {
-        return joinedOptions.filter(
-            (option) =>
-                option.value.toLowerCase().includes(searchValue.toLowerCase()) ||
-                option.label?.toString().toLowerCase().includes(searchValue.toLowerCase()),
-        )
-    }, [joinedOptions, searchValue])
+    function changeOpen(next: boolean) {
+        setOpen(next)
+        if (!next) {
+            setSearch('')
+        }
+    }
 
-    // Check if search value would create a manual option
-    const hasManualOption =
-        searchValue.trim() !== '' &&
-        filteredOptions.length === 0 &&
-        !joinedOptions.some((option) => option.value.toLowerCase() === searchValue.toLowerCase())
+    function choose(symbol: string) {
+        setValue(symbol)
+        changeOpen(false)
+    }
 
     return (
-        <Popover onOpenChange={setOpen} open={open}>
+        <Popover onOpenChange={changeOpen} open={open}>
             <PopoverTrigger asChild>
-                <Button
+                <button
                     aria-controls={listId}
                     aria-expanded={open}
-                    aria-label={`Select ${optionType}`}
-                    className={cn('w-[200px] justify-between', className)}
+                    aria-label={`Select ${optionType}, ${value}`}
+                    className="currency-select"
                     role="combobox"
-                    variant="outline"
+                    type="button"
                 >
-                    {value ? joinedOptions.find((option) => option.value === value)?.label : `Select ${optionType}`}
-                    <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
-                </Button>
+                    <CurrencyIcon key={value} symbol={value} />
+                    <span className="truncate">{value}</span>
+                    <ChevronDown className="size-4 shrink-0" />
+                </button>
             </PopoverTrigger>
-            <PopoverContent className="w-[200px] p-0" onOpenAutoFocus={(e) => isSmallDevice && e.preventDefault()}>
-                <Command>
+            <PopoverContent
+                align="end"
+                className="w-64 p-0"
+                collisionPadding={12}
+                onOpenAutoFocus={(e) => isSmallDevice && e.preventDefault()}
+            >
+                <Command shouldFilter={false}>
                     <CommandInput
-                        onValueChange={setSearchValue}
-                        placeholder={`Search ${joinedOptions.length} ${optionType}s...`}
-                        value={searchValue}
+                        maxLength={32}
+                        onValueChange={setSearch}
+                        placeholder={optionType === 'Coin' ? 'Search coins' : 'Search currencies'}
+                        value={search}
                     />
-                    <CommandList id={listId}>
-                        {!hasManualOption && filteredOptions.length === 0 && (
-                            <CommandEmpty>{`No ${optionType} found.`}</CommandEmpty>
-                        )}
+                    <CommandList className="max-h-[min(17rem,40dvh)]" id={listId}>
                         <CommandGroup>
-                            {filteredOptions.map((option) => (
+                            {filtered.map((symbol) => (
                                 <CommandItem
-                                    key={option.value}
-                                    onSelect={(currentValue) => {
-                                        setValue(currentValue === value ? '' : currentValue.toUpperCase())
-                                        setOpen(false)
-                                        setSearchValue('')
-                                    }}
-                                    value={option.value}
+                                    className="cursor-pointer gap-2 rounded-lg p-2"
+                                    key={symbol}
+                                    onSelect={() => choose(symbol)}
+                                    value={symbol}
                                 >
-                                    <Check
-                                        className={cn(
-                                            'mr-2 size-4',
-                                            value === option.value ? 'opacity-100' : 'opacity-0',
-                                        )}
-                                    />
-                                    {option.label}
+                                    <CurrencyIcon symbol={symbol} />
+                                    <span className="font-medium">{symbol}</span>
+                                    <span className="truncate text-muted-foreground text-xs">{names.get(symbol)}</span>
+                                    {value === symbol && <Check className="ml-auto size-4 shrink-0" />}
                                 </CommandItem>
                             ))}
-                            {searchValue.trim() !== '' &&
-                                !joinedOptions.some((option) => option.value === searchValue.toUpperCase()) && (
-                                    <CommandItem
-                                        key={`manual-${searchValue}`}
-                                        onSelect={() => {
-                                            setValue(searchValue.toUpperCase())
-                                            setTemporaryValues([...temporaryValues, searchValue.toUpperCase()])
-                                            setOpen(false)
-                                            setSearchValue('')
-                                        }}
-                                        value={searchValue}
-                                    >
-                                        <Plus className="mr-2 size-4 opacity-50" />
-                                        {searchValue.toUpperCase()}
-                                    </CommandItem>
-                                )}
+                            {query && !options.includes(query) && (
+                                <CommandItem
+                                    className="cursor-pointer gap-2 p-2"
+                                    onSelect={() => {
+                                        setCustom([...custom, query])
+                                        choose(query)
+                                    }}
+                                    value={query}
+                                >
+                                    <Plus className="size-4" /> Add {query}
+                                </CommandItem>
+                            )}
                         </CommandGroup>
                     </CommandList>
                 </Command>
