@@ -89,9 +89,7 @@ export default function RefreshAnnouncement() {
                 <div className="space-y-1.5">
                     <CredenzaTitle className="text-xl max-sm:text-lg md:pr-6">New look, same best prices</CredenzaTitle>
                     <CredenzaDescription className="[@media(max-height:480px)]:sr-only">
-                        Slate is the new default. Open the palette in the top right and choose{' '}
-                        <strong className="font-medium text-foreground">Follow trade</strong> for green when you buy and
-                        red when you sell.
+                        We’ve refreshed the UI and added colour themes.
                     </CredenzaDescription>
                 </div>
                 <RefreshVideo />
