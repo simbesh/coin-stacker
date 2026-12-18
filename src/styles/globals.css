@@ -703,7 +703,6 @@ button:focus-visible img {
     overflow-wrap: anywhere;
     border-spacing: 0;
     border-collapse: separate;
-    /* Fixed layout reserves space for hidden columns when a breakdown or error spans the row. */
     @apply lg:table-fixed;
 }
 .quote-table th {

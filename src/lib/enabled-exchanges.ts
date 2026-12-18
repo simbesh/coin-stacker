@@ -112,6 +112,21 @@ const exchangeIds = Object.keys(defaultEnabledExchanges).sort((a, b) =>
     formatExchangeName(a).localeCompare(formatExchangeName(b), 'en-AU'),
 )
 
+export function getDisabledExchanges(
+    enabled: EnabledExchangesMap,
+    results?: {
+        best: { exchange: string }[]
+        errors: { name: string }[]
+    },
+) {
+    // Changing settings after a comparison must not duplicate an existing quote or error.
+    const reported = new Set([
+        ...(results?.best.map((row) => row.exchange) ?? []),
+        ...(results?.errors.map((error) => error.name) ?? []),
+    ])
+    return exchangeIds.filter((id) => !((enabled[id] ?? defaultEnabledExchanges[id]) || reported.has(id)))
+}
+
 const whitespace = /\s+/g
 const searchKey = (name: string) => name.toLowerCase().replace(whitespace, '')
 

@@ -1,8 +1,10 @@
+import { useMediaQuery } from '@uidotdev/usehooks'
 import { round } from 'lodash'
 import { ChevronDown, ExternalLink } from 'lucide-react'
 import { motion } from 'motion/react'
 import posthog from 'posthog-js'
 import { useState } from 'react'
+import { Button } from '@/components/ui/button'
 import { getAfiliateOrTradeUrl } from '@/lib/constants'
 import { cn, currencyFormat, exchangeTypes, formatExchangeName, getExchangeUrl } from '@/lib/utils'
 import type { PriceQueryBest, PriceQueryError } from '@/types/price-query'
@@ -20,11 +22,13 @@ type QuoteRow = PriceQueryBest & {
 
 interface TableProps {
     bestAvgPrice?: number
+    disabledExchanges: string[]
     errors: PriceQueryError[]
     hideFiltered: boolean
     includeWithdrawalFees: boolean
     isLoading: boolean
     loadingWithdrawalFees: Record<string, boolean>
+    onEnableExchange: (exchange: string) => void
     progressFraction: number
     resultInput: PriceQueryParams
     setHideFiltered: (hide: boolean) => void
@@ -59,6 +63,7 @@ function ExchangeLink({ exchange, input }: { exchange: string; input: PriceQuery
 interface RowProps {
     best: boolean
     bestAverage: boolean
+    columnCount: number
     includeWithdrawalFees: boolean
     input: PriceQueryParams
     loadingFee?: boolean
@@ -66,7 +71,16 @@ interface RowProps {
     withdrawal?: WithdrawalFees
 }
 
-function ResultRow({ row, input, best, bestAverage, withdrawal, loadingFee, includeWithdrawalFees }: RowProps) {
+function ResultRow({
+    row,
+    input,
+    best,
+    bestAverage,
+    columnCount,
+    withdrawal,
+    loadingFee,
+    includeWithdrawalFees,
+}: RowProps) {
     const [expanded, setExpanded] = useState(false)
     const { coin, amount, side } = input
     const fee = withdrawal?.fees[coin] ?? withdrawal?.fees.override
@@ -140,7 +154,7 @@ function ResultRow({ row, input, best, bestAverage, withdrawal, loadingFee, incl
             </tr>
             {expanded && (
                 <tr>
-                    <td className="breakdown" colSpan={7}>
+                    <td className="breakdown" colSpan={columnCount}>
                         <dl>
                             <div>
                                 <dt>Exchange type</dt>
@@ -197,6 +211,8 @@ function ResultRow({ row, input, best, bestAverage, withdrawal, loadingFee, incl
 export default function PriceLookupTable({
     tableData,
     errors,
+    disabledExchanges,
+    onEnableExchange,
     hideFiltered,
     setHideFiltered,
     isLoading,
@@ -207,7 +223,12 @@ export default function PriceLookupTable({
     loadingWithdrawalFees,
     bestAvgPrice,
 }: TableProps) {
-    const filteredCount = errors.length + tableData.filter((row) => row.filteredReason).length
+    // Spanning hidden columns would reserve empty cells to the right of mobile quotes.
+    const showDetails = useMediaQuery('(min-width: 48rem)')
+    const showWithdrawal = useMediaQuery('(min-width: 64rem)')
+    const columnCount = 3 + (showDetails ? 3 : 0) + (showWithdrawal ? 1 : 0)
+    const filteredCount =
+        errors.length + disabledExchanges.length + tableData.filter((row) => row.filteredReason).length
     const rows = hideFiltered ? tableData.filter((row) => !row.filteredReason) : tableData
     const pending =
         isLoading ||
@@ -247,6 +268,7 @@ export default function PriceLookupTable({
                     <ResultRow
                         best={i === 0 && !pending && !row.filteredReason}
                         bestAverage={bestAvgPrice === row.grossAveragePrice}
+                        columnCount={columnCount}
                         includeWithdrawalFees={includeWithdrawalFees}
                         input={resultInput}
                         key={row.exchange}
@@ -262,8 +284,35 @@ export default function PriceLookupTable({
                                 <th scope="row">
                                     <ExchangeLink exchange={name} input={resultInput} />
                                 </th>
-                                <td className="text-muted-foreground" colSpan={6}>
+                                <td className="text-muted-foreground" colSpan={columnCount - 1}>
                                     {error.message ?? error.name ?? 'Quote unavailable'}
+                                </td>
+                            </tr>
+                        ))}
+                    </motion.tbody>
+                )}
+                {!hideFiltered && disabledExchanges.length > 0 && (
+                    <motion.tbody layout="position">
+                        {disabledExchanges.map((exchange) => (
+                            <tr key={exchange}>
+                                <th scope="row">
+                                    <ExchangeLink exchange={exchange} input={resultInput} />
+                                </th>
+                                <td colSpan={columnCount - 1}>
+                                    <div className="flex flex-col items-end justify-end gap-1.5 pr-2 sm:flex-row sm:items-center sm:gap-3">
+                                        <span className="text-muted-foreground text-xs sm:text-sm">
+                                            Exchange disabled in settings
+                                        </span>
+                                        <Button
+                                            aria-label={`Enable ${formatExchangeName(exchange)}`}
+                                            onClick={() => onEnableExchange(exchange)}
+                                            size="sm"
+                                            type="button"
+                                            variant="outline"
+                                        >
+                                            Enable
+                                        </Button>
+                                    </div>
                                 </td>
                             </tr>
                         ))}

@@ -5,6 +5,8 @@ Compare prices across Australian exchanges and find the best price for your next
 
 The comparison starts at 1 BTC in AUD. Choose Buy or Sell, enter an amount and select a currency. Prices include trading fees and order book liquidity. Expand any result to inspect its costs or turn on withdrawal fees to include them in the ranking. Recent comparisons are saved in this browser.
 
+Expand the filtered results to see disabled exchanges. **Enable** turns an exchange on immediately. Choose **Refresh prices** to include it in the current comparison or **Not now** to keep the displayed prices.
+
 Open **Exchanges** from the settings icon, the exchange count or the sliders icon. Select an exchange by its logo or name. Edit the trading fee at the bottom of its tile, even when the exchange is off. Press Enter or leave the field to save the percentage in this browser. Escape cancels an edit.
 
 **Reset fees** restores default rates, including those for deselected exchanges. While searching, **Select shown**, **Clear shown** and **Reset shown fees** affect only the matching exchanges.

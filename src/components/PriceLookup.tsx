@@ -25,12 +25,21 @@ import GeneralSettings from '@/components/GeneralSettings'
 import { PriceHistoryDropdown } from '@/components/price-history-dropdown'
 import Spinner from '@/components/Spinner'
 import { Button } from '@/components/ui/button'
+import {
+    Dialog,
+    DialogClose,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog'
 import { isValidAmount, recentComparisons } from '@/lib/comparison'
 import { LocalStorageKeys } from '@/lib/constants'
-import { useEnabledExchanges } from '@/lib/enabled-exchanges'
+import { getDisabledExchanges, useEnabledExchanges } from '@/lib/enabled-exchanges'
 import { useExchangeFees } from '@/lib/exchange-fees'
 import { readPriceQueryStream } from '@/lib/read-ndjson-stream'
-import { currencyFormat, defaultEnabledExchanges, median } from '@/lib/utils'
+import { currencyFormat, formatExchangeName, median } from '@/lib/utils'
 import type { PriceQueryBest, PriceQueryError, PriceQueryStreamEvent } from '@/types/price-query'
 import type { PriceQueryParams } from '@/types/types'
 import { LabeledSwitch } from './LabeledSwitch'
@@ -297,7 +306,8 @@ const PriceLookup = () => {
         }
     }, [])
 
-    const { enabledExchanges } = useEnabledExchanges()
+    const { enabledExchanges, setExchangeEnabled } = useEnabledExchanges()
+    const [refreshPrompt, setRefreshPrompt] = useState({ exchange: '', open: false })
     const getPrices = useCallback(getPricesImpl, [enabledExchanges, fees, setHistory])
 
     useEffect(
@@ -463,7 +473,10 @@ const PriceLookup = () => {
             setResultInput(DEBUG ? mockQuery : { side, amount, coin, quote })
 
             if (DEBUG) {
-                setPriceQueryResult(mockData)
+                setPriceQueryResult({
+                    best: mockData.best.filter((row) => enabledExchanges[row.exchange]),
+                    errors: mockData.errors.filter((error) => enabledExchanges[error.name]),
+                })
             } else {
                 const requestBody = JSON.stringify({
                     fees,
@@ -471,16 +484,7 @@ const PriceLookup = () => {
                     quote,
                     side,
                     amount: floatAmount,
-                    omitExchanges: Object.entries(defaultEnabledExchanges).reduce(
-                        (acc: string[], [key, defaultEnabled]) => {
-                            const isEnabled = enabledExchanges[key] ?? defaultEnabled
-                            if (!isEnabled) {
-                                acc.push(key)
-                            }
-                            return acc
-                        },
-                        [],
-                    ),
+                    omitExchanges: getDisabledExchanges(enabledExchanges),
                 })
 
                 for (let attempt = 1; attempt <= PRICE_QUERY_MAX_ATTEMPTS; attempt += 1) {
@@ -738,11 +742,16 @@ const PriceLookup = () => {
                     >
                         <PriceLookupTable
                             bestAvgPrice={bestAvgPrice}
+                            disabledExchanges={getDisabledExchanges(enabledExchanges, priceQueryResult)}
                             errors={priceQueryResult.errors}
                             hideFiltered={hideFiltered}
                             includeWithdrawalFees={includeWithdrawalFees}
                             isLoading={isLoading}
                             loadingWithdrawalFees={loadingWithdrawalFees}
+                            onEnableExchange={(exchange) => {
+                                setExchangeEnabled(exchange, true)
+                                setRefreshPrompt({ exchange: formatExchangeName(exchange), open: true })
+                            }}
                             progressFraction={
                                 priceQueryProgress?.total ? priceQueryProgress.completed / priceQueryProgress.total : 0
                             }
@@ -761,6 +770,37 @@ const PriceLookup = () => {
                             </motion.p>
                         )}
                     </MotionConfig>
+                    <Dialog
+                        onOpenChange={(open) => setRefreshPrompt((prompt) => ({ ...prompt, open }))}
+                        open={refreshPrompt.open}
+                    >
+                        <DialogContent
+                            className="w-[calc(100%-2rem)] max-w-md rounded-xl bg-card"
+                            onCloseAutoFocus={(event) => {
+                                event.preventDefault()
+                                resultsRef.current?.focus({ preventScroll: true })
+                            }}
+                        >
+                            <DialogHeader>
+                                <DialogTitle className="pr-5">{refreshPrompt.exchange} enabled</DialogTitle>
+                                <DialogDescription>
+                                    Refresh prices to include {refreshPrompt.exchange} in this comparison?
+                                </DialogDescription>
+                            </DialogHeader>
+                            <DialogFooter className="gap-y-2">
+                                <DialogClose asChild>
+                                    <Button type="button" variant="outline">
+                                        Not now
+                                    </Button>
+                                </DialogClose>
+                                <DialogClose asChild>
+                                    <Button onClick={() => getPrices(resultInput)} type="button">
+                                        Refresh prices
+                                    </Button>
+                                </DialogClose>
+                            </DialogFooter>
+                        </DialogContent>
+                    </Dialog>
                 </section>
             )}
             {priceQueryError && (

@@ -1,6 +1,11 @@
 // @ts-expect-error -- Bun provides bun:test at runtime without installed type definitions.
 import { expect, test } from 'bun:test'
-import { filterExchanges, resolveEnabledExchanges, updateExchangePreferences } from './enabled-exchanges'
+import {
+    filterExchanges,
+    getDisabledExchanges,
+    resolveEnabledExchanges,
+    updateExchangePreferences,
+} from './enabled-exchanges'
 import { defaultEnabledExchanges, formatExchangeName } from './utils'
 
 test('the picker lists all exchanges alphabetically and ignores case and spacing in searches', () => {
@@ -36,4 +41,18 @@ test('individual tile changes preserve other selections between clearing and sel
     expect(resolveEnabledExchanges(single)).toMatchObject({ kraken: true, coinspot: false, binance: false })
     const all = updateExchangePreferences(single, { exchanges: filterExchanges(''), enabled: true })
     expect(Object.values(resolveEnabledExchanges(all)).every(Boolean)).toBe(true)
+})
+
+test('enabling a filtered exchange removes only that exchange from the next request’s omissions', () => {
+    const preferences = updateExchangePreferences(undefined, { exchanges: ['kraken', 'coinspot'], enabled: false })
+    expect(getDisabledExchanges(resolveEnabledExchanges(preferences))).toEqual(['coinspot', 'kraken'])
+    const updated = updateExchangePreferences(preferences, { exchanges: ['coinspot'], enabled: true })
+    expect(getDisabledExchanges(resolveEnabledExchanges(updated))).toEqual(['kraken'])
+})
+
+test('filtered exchanges never duplicate a quote or an error when settings change after a comparison', () => {
+    const settings = { kraken: false, coinspot: false, coinjar: false }
+    const results = { best: [{ exchange: 'kraken' }], errors: [{ name: 'coinspot' }] }
+    expect(getDisabledExchanges(settings, results)).toEqual(['coinjar'])
+    expect(getDisabledExchanges({ ...settings, coinjar: true }, results)).toEqual([])
 })
