@@ -1,14 +1,25 @@
 'use client'
 
 import { useLocalStorage } from '@uidotdev/usehooks'
+import { BasicPipeline, Vibrant } from '@vibrant/core'
+import { DefaultGenerator } from '@vibrant/generator-default'
+import { BrowserImage } from '@vibrant/image-browser'
+import { MMCQ } from '@vibrant/quantizer-mmcq'
 import { addMonths, isAfter } from 'date-fns'
 import { X } from 'lucide-react'
 import Image from 'next/image'
-import { Vibrant } from 'node-vibrant/browser'
 import { useEffect, useMemo, useState } from 'react'
 import { TextShimmer } from './ui/text-shimmer'
 
 const DISMISSED_BANNERS_KEY = 'new-exchange-announment-banner-dismissed'
+
+// Use Vibrant's browser defaults without pulling in the server-side image decoders.
+Vibrant.use(
+    new BasicPipeline().filter
+        .register('visible', (r, g, b, a) => a >= 125 && !(r > 250 && g > 250 && b > 250))
+        .quantizer.register('mmcq', MMCQ)
+        .generator.register('default', DefaultGenerator),
+)
 
 interface AlertBannerProps {
     anchorDate: string
@@ -57,7 +68,11 @@ function getSampleableImageSrc(src: string): string {
 }
 
 async function getDominantColorFromImage(src: string): Promise<RGB> {
-    const palette = await Vibrant.from(src).getPalette()
+    const palette = await new Vibrant(src, {
+        ImageClass: BrowserImage,
+        filters: ['visible'],
+        quantizer: 'mmcq',
+    }).getPalette()
 
     let bestSwatch = palette.Vibrant ?? palette.DarkVibrant ?? palette.Muted ?? palette.DarkMuted
 
