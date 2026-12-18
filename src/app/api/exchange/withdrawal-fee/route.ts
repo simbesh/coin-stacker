@@ -1,8 +1,15 @@
 import { binance, okx } from 'ccxt'
 import coinspotFees from 'data/coinspot-fees.json'
 import { type NextRequest, NextResponse } from 'next/server'
+import { env } from '@/env.mjs'
+import { markets } from '@/lib/constants'
 import { coinstashWithdrawFees } from '@/lib/constants/coinstash-withdraw-fees'
 import { swyftxWithdrawFees } from '@/lib/constants/swyftx-withdraw-fees'
+import { createKrakenFeeLookup } from './kraken'
+
+const getKrakenFee = createKrakenFeeLookup(
+    env.KRAKEN_KEY && env.KRAKEN_SECRET ? { key: env.KRAKEN_KEY, secret: env.KRAKEN_SECRET } : undefined,
+)
 
 // Cache for 24 hours (86400 seconds)
 export const revalidate = 86_400
@@ -62,13 +69,19 @@ interface KucoinCurrencyResponse {
 }
 
 export async function GET(request: NextRequest) {
+    const searchParams = request.nextUrl.searchParams
     try {
-        const searchParams = request.nextUrl.searchParams
         const exchange = searchParams.get('exchange')
         const currency: string | null = searchParams.get('currency')
 
         if (!exchange) {
             return NextResponse.json({ error: 'Exchange parameter is required' }, { status: 400 })
+        }
+
+        if (exchange === 'kraken') {
+            const coin = currency && normalizeCoinSymbol(currency)
+            const result = coin && markets.includes(coin) ? await getKrakenFee(coin) : { fees: {} }
+            return NextResponse.json(result, { headers: { 'Cache-Control': 'no-store' } })
         }
 
         let fees: Record<string, number> = {}

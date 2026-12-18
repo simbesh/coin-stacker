@@ -7,10 +7,10 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { getAfiliateOrTradeUrl } from '@/lib/constants'
 import { cn, currencyFormat, exchangeTypes, formatExchangeName, getExchangeUrl } from '@/lib/utils'
+import type { WithdrawalFees } from '@/lib/withdrawal-fees'
 import type { PriceQueryBest, PriceQueryError } from '@/types/price-query'
 import type { PriceQueryParams } from '@/types/types'
 import ExchangeIcon from './ExchangeIcon'
-import type { WithdrawalFees } from './PriceLookup'
 import Spinner from './Spinner'
 
 type QuoteRow = PriceQueryBest & {
@@ -84,8 +84,11 @@ function ResultRow({
     const [expanded, setExpanded] = useState(false)
     const { coin, amount, side } = input
     const fee = withdrawal?.fees[coin] ?? withdrawal?.fees.override
-    const feeCost = fee === undefined ? 'Unavailable' : currencyFormat(fee * row.netPrice)
-    const feeSource = withdrawal?.feeType ?? 'median estimate'
+    const feeCost = fee === undefined ? (withdrawal?.limitReason ?? 'Unavailable') : currencyFormat(fee * row.netPrice)
+    const estimate = withdrawal?.estimate
+    const feeSource = estimate
+        ? `${estimate.network} · ${estimate.stale ? 'cached estimate' : 'estimate'}`
+        : (withdrawal?.feeType ?? 'median estimate')
     const unitPrice = currencyFormat(row.grossAveragePrice, 'AUD', row.grossAveragePrice < 5 ? 4 : 2)
     const feeSign = side === 'buy' ? '+' : '−'
     const exchangeName = formatExchangeName(row.exchange)
@@ -114,9 +117,12 @@ function ResultRow({
                             {!best && row.dif !== '-' && row.dif}
                         </span>
                     </button>
-                    {includeWithdrawalFees && !loadingFee && (!withdrawal?.feeType || fee === undefined) && (
-                        <span className="block text-xs">{fee === undefined ? 'Fee missing' : 'Estimated fee'}</span>
-                    )}
+                    {includeWithdrawalFees &&
+                        !loadingFee &&
+                        (!withdrawal?.feeType || estimate || fee === undefined) &&
+                        !withdrawal?.limitReason && (
+                            <span className="block text-xs">{fee === undefined ? 'Fee missing' : 'Estimated fee'}</span>
+                        )}
                 </td>
                 <td className={cn('hidden md:table-cell', bestAverage && 'font-semibold')}>{unitPrice}</td>
                 <td className="hidden md:table-cell">
@@ -128,6 +134,7 @@ function ResultRow({
                     {fee !== undefined && (
                         <span className="block text-muted-foreground text-xs">
                             {fee} {coin}
+                            {estimate && ` · ${estimate.network}`}
                         </span>
                     )}
                 </td>
