@@ -44,7 +44,9 @@ function RefreshVideo() {
                 autoPlay={!reduceMotion}
                 className={cn(
                     'mx-auto w-full shrink-0 rounded-xl border bg-black',
-                    portrait ? 'aspect-[9/16] max-w-[min(35dvh,calc(54dvh-8rem))]' : 'aspect-[8/5] max-w-[96dvh]',
+                    portrait
+                        ? 'aspect-[9/16] max-w-[min(35dvh,calc(54dvh-8rem))]'
+                        : 'aspect-[8/5] max-w-[min(96dvh,calc(153.6dvh-13.5rem))]',
                 )}
                 data-vaul-no-drag=""
                 muted
@@ -83,10 +85,10 @@ export default function RefreshAnnouncement() {
 
     return (
         <Credenza onOpenChange={handleOpenChange} open={open}>
-            <CredenzaContent className="max-h-[96dvh] gap-4 overflow-y-auto bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))] after:hidden data-[vaul-drawer-direction=bottom]:mt-0 data-[vaul-drawer-direction=bottom]:max-h-[96dvh] md:max-w-3xl md:p-6">
+            <CredenzaContent className="max-h-[96dvh] gap-4 overflow-y-auto bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))] after:hidden data-[vaul-drawer-direction=bottom]:mt-0 data-[vaul-drawer-direction=bottom]:max-h-[96dvh] md:max-w-3xl md:p-6 [@media(max-height:600px)]:gap-2 [@media(max-height:600px)]:p-3">
                 <div className="space-y-1.5">
-                    <CredenzaTitle className="pr-6 text-xl">New look, same best prices</CredenzaTitle>
-                    <CredenzaDescription>
+                    <CredenzaTitle className="text-xl max-sm:text-lg md:pr-6">New look, same best prices</CredenzaTitle>
+                    <CredenzaDescription className="[@media(max-height:480px)]:sr-only">
                         Slate is the new default. Open the palette in the top right and choose{' '}
                         <strong className="font-medium text-foreground">Follow trade</strong> for green when you buy and
                         red when you sell.
