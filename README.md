@@ -9,7 +9,7 @@ Open **Exchanges** from the settings icon, the exchange count or the sliders ico
 
 **Reset fees** restores default rates, including those for deselected exchanges. While searching, **Select shown**, **Clear shown** and **Reset shown fees** affect only the matching exchanges.
 
-Use the palette button in the header to choose a colour theme. Follow trade switches between Tasman for Buy and Reef for Sell. The sun and moon button switches between light and dark mode independently. Both preferences are saved in this browser.
+Slate is the default colour theme. Use the palette button in the header to change it. Clicking a theme applies it and closes the picker. Follow trade switches between Tasman for Buy and Reef for Sell. The sun and moon button switches between light and dark mode independently. Both preferences are saved in this browser.
 
 ![coinstacker-screenshot](./.github/screenshot-2026.png)
 

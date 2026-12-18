@@ -1,10 +1,10 @@
 import { LocalStorageKeys } from './constants'
 
-export const palettes = ['Graphite', 'Slate', 'Glacier', 'Dusk', 'Ember', 'Tasman', 'Reef', 'Follow trade'] as const
+export const palettes = ['Slate', 'Graphite', 'Glacier', 'Dusk', 'Ember', 'Tasman', 'Reef', 'Follow trade'] as const
 export type Palette = (typeof palettes)[number]
 
 export function readPalette(value: string | null | undefined): Palette {
-    return palettes.find((name) => name === value) ?? 'Graphite'
+    return palettes.find((name) => name === value) ?? 'Slate'
 }
 
 // Run before first paint, including direct links to a Sell comparison.

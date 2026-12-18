@@ -20,11 +20,15 @@ test('a sell link restores Follow trade before the comparison controls mount', (
     expect(firstPaint('Follow trade', '?side=buy')).toEqual({ palette: 'Follow trade' })
 })
 
-test('the picker restores each saved selection and falls back to Graphite for unknown values', () => {
+test('Slate appears first, followed by Graphite, and is the default theme', () => {
+    expect(palettes.slice(0, 2)).toEqual(['Slate', 'Graphite'])
+    expect(readPalette(firstPaint(null).palette)).toBe('Slate')
+    expect(readPalette(firstPaint('unknown').palette)).toBe('Slate')
+    expect(readPalette('unknown')).toBe('Slate')
+})
+
+test('the picker restores each saved selection', () => {
     for (const name of palettes) {
         expect(readPalette(firstPaint(name, '?side=sell').palette)).toBe(name)
     }
-    expect(readPalette(firstPaint(null).palette)).toBe('Graphite')
-    expect(readPalette(firstPaint('unknown').palette)).toBe('Graphite')
-    expect(readPalette('unknown')).toBe('Graphite')
 })

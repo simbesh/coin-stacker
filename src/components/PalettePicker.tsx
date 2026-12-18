@@ -39,6 +39,7 @@ function Swatch({ name }: { name: Palette }) {
 
 export default function PalettePicker() {
     const active = useRef<HTMLInputElement>(null)
+    const [open, setOpen] = useState(false)
     const [selected, setSelected] = useState(() => readPalette(document.documentElement.dataset.palette))
 
     useEffect(() => {
@@ -64,7 +65,7 @@ export default function PalettePicker() {
     }
 
     return (
-        <Popover>
+        <Popover onOpenChange={setOpen} open={open}>
             <PopoverTrigger asChild>
                 <Button
                     aria-label="Colour theme"
@@ -112,6 +113,12 @@ export default function PalettePicker() {
                                     className="sr-only"
                                     name="palette"
                                     onChange={() => choose(name)}
+                                    onClick={(event) => {
+                                        // Arrow keys also trigger radio clicks. Keep the group open for navigation.
+                                        if (event.detail > 0) {
+                                            setOpen(false)
+                                        }
+                                    }}
                                     ref={selected === name ? active : undefined}
                                     type="radio"
                                     value={name}

@@ -1,22 +1,5 @@
 @layer base {
     :root,
-    [data-palette="Graphite"] {
-        --night: 240 4.8% 4.1%;
-        --horizon: #0a0a0b;
-        --panel: 240 3.8% 10.2%;
-        --field: #101113;
-        --switch: 228 5.9% 16.7%;
-        --line: 220 3% 19.8%;
-        --subtle: 233 4.8% 67.1%;
-        --day: 40 20% 97.1%;
-        --deep: 33 100% 30%;
-        --primary: 43 100% 64.1%;
-        --primary-foreground: 40 83.3% 7.1%;
-        --shine: #ffe49a;
-        --tone: #ffbe24;
-        --wave: #ce820c;
-    }
-
     [data-palette="Slate"] {
         --night: 222 47.4% 11.2%;
         --horizon: #020617;
@@ -27,6 +10,23 @@
         --subtle: 216 25.9% 72%;
         --day: 218 44% 95.1%;
         --deep: 32 93.5% 30.2%;
+        --primary: 43 100% 64.1%;
+        --primary-foreground: 40 83.3% 7.1%;
+        --shine: #ffe49a;
+        --tone: #ffbe24;
+        --wave: #ce820c;
+    }
+
+    [data-palette="Graphite"] {
+        --night: 240 4.8% 4.1%;
+        --horizon: #0a0a0b;
+        --panel: 240 3.8% 10.2%;
+        --field: #101113;
+        --switch: 228 5.9% 16.7%;
+        --line: 220 3% 19.8%;
+        --subtle: 233 4.8% 67.1%;
+        --day: 40 20% 97.1%;
+        --deep: 33 100% 30%;
         --primary: 43 100% 64.1%;
         --primary-foreground: 40 83.3% 7.1%;
         --shine: #ffe49a;
@@ -153,7 +153,7 @@
     }
 }
 
-/* Graphite is also the initial palette before a preference has been saved. */
+/* Slate is also the initial palette before a preference has been saved. */
 :root:not([data-palette]),
 :root[data-palette="Graphite"],
 :root[data-palette="Slate"],
