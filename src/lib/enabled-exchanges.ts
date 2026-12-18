@@ -3,7 +3,7 @@
 import { useLocalStorage } from '@uidotdev/usehooks'
 import { useCallback, useEffect, useMemo } from 'react'
 import { LocalStorageKeys } from '@/lib/constants'
-import { defaultEnabledExchanges } from '@/lib/utils'
+import { defaultEnabledExchanges, formatExchangeName } from '@/lib/utils'
 
 type EnabledExchangesMap = Record<string, boolean>
 
@@ -108,38 +108,38 @@ export const resolveEnabledExchanges = (preferences: EnabledExchangesPreferences
     return resolvedExchanges
 }
 
-const updateExchangePreference = (
-    previousPreferences: EnabledExchangesPreferences | undefined,
-    exchange: string,
-    enabled: boolean,
-): EnabledExchangesPreferences => {
-    const normalizedPreferences = normalizeEnabledExchangesPreferences(previousPreferences)
+const exchangeIds = Object.keys(defaultEnabledExchanges).sort((a, b) =>
+    formatExchangeName(a).localeCompare(formatExchangeName(b), 'en-AU'),
+)
 
-    return {
-        touched: {
-            ...normalizedPreferences.touched,
-            [exchange]: true,
-        },
-        values: {
-            ...normalizedPreferences.values,
-            [exchange]: enabled,
-        },
-    }
+const whitespace = /\s+/g
+const searchKey = (name: string) => name.toLowerCase().replace(whitespace, '')
+
+export const filterExchanges = (query: string) => {
+    const key = searchKey(query)
+    return exchangeIds.filter((id) => searchKey(formatExchangeName(id)).includes(key))
 }
 
-const updateAllExchangePreferences = (enabled: boolean): EnabledExchangesPreferences => {
-    const values: EnabledExchangesMap = {}
-    const touched: EnabledExchangesMap = {}
+interface ExchangeSelection {
+    enabled: boolean
+    exchanges: string[]
+}
+
+export const updateExchangePreferences = (
+    previousPreferences: EnabledExchangesPreferences | undefined,
+    selection: ExchangeSelection,
+): EnabledExchangesPreferences => {
+    const preferences = normalizeEnabledExchangesPreferences(previousPreferences)
 
     for (const exchange of Object.keys(defaultEnabledExchanges)) {
-        values[exchange] = enabled
-        touched[exchange] = true
+        if (!selection.exchanges.includes(exchange)) {
+            continue
+        }
+        preferences.values[exchange] = selection.enabled
+        preferences.touched[exchange] = true
     }
 
-    return {
-        touched,
-        values,
-    }
+    return preferences
 }
 
 export const useEnabledExchanges = () => {
@@ -170,25 +170,17 @@ export const useEnabledExchanges = () => {
 
     const enabledExchanges = useMemo(() => resolveEnabledExchanges(storedPreferences), [storedPreferences])
 
+    const updateSelection = useCallback(
+        (selection: ExchangeSelection) => {
+            setStoredPreferences((previousPreferences) => updateExchangePreferences(previousPreferences, selection))
+        },
+        [setStoredPreferences],
+    )
+
     const setExchangeEnabled = useCallback(
-        (exchange: string, enabled: boolean) => {
-            setStoredPreferences((previousPreferences) =>
-                updateExchangePreference(previousPreferences, exchange, enabled),
-            )
-        },
-        [setStoredPreferences],
+        (exchange: string, enabled: boolean) => updateSelection({ exchanges: [exchange], enabled }),
+        [updateSelection],
     )
 
-    const setAllExchangesEnabled = useCallback(
-        (enabled: boolean) => {
-            setStoredPreferences(updateAllExchangePreferences(enabled))
-        },
-        [setStoredPreferences],
-    )
-
-    return {
-        enabledExchanges,
-        setAllExchangesEnabled,
-        setExchangeEnabled,
-    }
+    return { enabledExchanges, setExchangeEnabled, updateSelection }
 }

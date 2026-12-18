@@ -2,6 +2,7 @@ export const LocalStorageKeys = {
     Palette: 'cs-palette',
     PriceQueryHistory: 'cs-price-query-history',
     ExchangeFees: 'cs-user-exchange-fees',
+    ExchangeFeeDefaultsMigrated: 'cs-exchange-fee-defaults-migrated',
     EnabledExchanges: 'cs-user-enabled-exchanges-v3',
     EnabledExchangesLegacy: 'cs-user-enabled-exchanges-v2',
     IncludeWithdrawalFees: 'cs-include-withdrawal-fees-v2',

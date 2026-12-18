@@ -5,6 +5,10 @@ Compare prices across Australian exchanges and find the best price for your next
 
 The comparison starts at 1 BTC in AUD. Choose Buy or Sell, enter an amount and select a currency. Prices include trading fees and order book liquidity. Expand any result to inspect its costs or turn on withdrawal fees to include them in the ranking. Recent comparisons are saved in this browser.
 
+Open **Exchanges** from the settings icon, the exchange count or the sliders icon. Select an exchange by its logo or name. Edit the trading fee at the bottom of its tile, even when the exchange is off. Press Enter or leave the field to save the percentage in this browser. Escape cancels an edit.
+
+**Reset fees** restores default rates, including those for deselected exchanges. While searching, **Select shown**, **Clear shown** and **Reset shown fees** affect only the matching exchanges.
+
 Use the palette button in the header to choose a colour theme. Follow trade switches between Tasman for Buy and Reef for Sell. The sun and moon button switches between light and dark mode independently. Both preferences are saved in this browser.
 
 ![coinstacker-screenshot](./.github/screenshot-2026.png)

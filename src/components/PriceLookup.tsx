@@ -3,29 +3,33 @@
 import { captureException } from '@sentry/nextjs'
 import { useLocalStorage } from '@uidotdev/usehooks'
 import { cloneDeep, round } from 'lodash'
-import { ArrowDownLeft, ArrowRight, ArrowUpRight, ChevronRight, CircleAlert, HelpCircle, Pencil, X } from 'lucide-react'
+import {
+    ArrowDownLeft,
+    ArrowRight,
+    ArrowUpRight,
+    ChevronRight,
+    CircleAlert,
+    HelpCircle,
+    Pencil,
+    SlidersHorizontal,
+    X,
+} from 'lucide-react'
 import { useQueryState } from 'nuqs'
 import posthog from 'posthog-js'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Coin from '@/components/CoinIcon'
 import { Combobox } from '@/components/Combobox'
 import ExchangeIcon from '@/components/ExchangeIcon'
-import { FeeParams } from '@/components/fee-params'
 import GeneralSettings from '@/components/GeneralSettings'
 import { PriceHistoryDropdown } from '@/components/price-history-dropdown'
 import Spinner from '@/components/Spinner'
+import { Button } from '@/components/ui/button'
 import { isValidAmount, recentComparisons } from '@/lib/comparison'
 import { LocalStorageKeys } from '@/lib/constants'
 import { useEnabledExchanges } from '@/lib/enabled-exchanges'
+import { useExchangeFees } from '@/lib/exchange-fees'
 import { readPriceQueryStream } from '@/lib/read-ndjson-stream'
-import {
-    currencyFormat,
-    defaultEnabledExchanges,
-    defaultExchangeFees,
-    median,
-    OLD_KRAKEN_TAKER_FEE,
-    overrideDefaultExchangeFees,
-} from '@/lib/utils'
+import { currencyFormat, defaultEnabledExchanges, median } from '@/lib/utils'
 import type { PriceQueryBest, PriceQueryError, PriceQueryStreamEvent } from '@/types/price-query'
 import type { PriceQueryParams } from '@/types/types'
 import { LabeledSwitch } from './LabeledSwitch'
@@ -209,13 +213,11 @@ const PriceLookup = () => {
     const [priceQueryProgress, setPriceQueryProgress] = useState<{ completed: number; total: number }>()
     const [resultInput, setResultInput] = useState<PriceQueryParams | undefined>(DEBUG ? mockQuery : undefined)
     const [, setHistory] = useLocalStorage<PriceQueryParams[]>(LocalStorageKeys.PriceQueryHistory, [])
-    const [fees, setFees] = useLocalStorage<Record<string, number>>(LocalStorageKeys.ExchangeFees, defaultExchangeFees)
+    const { fees } = useExchangeFees()
     const [bestAvgPrice, setBestAvgPrice] = useState<number>()
     const [tableData, setTableData] = useState<
         (PriceQueryResult & { dif: string; pctDif: string; filteredReason?: string; totalIncFees: number })[]
     >([])
-
-    const [tryUpdateFees, setTryUpdateFees] = useState(false)
 
     useEffect(() => {
         if (!priceQueryError) {
@@ -294,25 +296,6 @@ const PriceLookup = () => {
         }
     }, [])
 
-    // update fees to NEW default from old default
-    useEffect(() => {
-        if (!tryUpdateFees) {
-            setTryUpdateFees(true)
-            const updates: Record<string, number> = {}
-            for (const [exchange, { old, new: newFee }] of Object.entries(overrideDefaultExchangeFees)) {
-                if (fees[exchange] === old) {
-                    updates[exchange] = newFee
-                }
-            }
-            if (Object.keys(updates).length > 0) {
-                setFees((prev) => ({
-                    ...prev,
-                    ...updates,
-                }))
-            }
-        }
-    }, [fees, setFees, tryUpdateFees])
-
     const { enabledExchanges } = useEnabledExchanges()
     const getPrices = useCallback(getPricesImpl, [enabledExchanges, fees, setHistory])
 
@@ -350,15 +333,6 @@ const PriceLookup = () => {
 
         getPrices({ side, amount, coin, quote })
     }, [amount, coin, getPrices, quote, side])
-
-    useEffect(() => {
-        const newFees = { ...fees }
-        if (newFees.kraken === OLD_KRAKEN_TAKER_FEE) {
-            // reset fee to new rate
-            newFees.kraken = Number(defaultExchangeFees.kraken)
-            setFees(newFees)
-        }
-    }, [fees, setFees])
 
     useEffect(() => {
         if (priceQueryResult.best.length > 0) {
@@ -614,7 +588,18 @@ const PriceLookup = () => {
                     <TextSwitch setSide={setSide} side={side} />
                     <div className="flex gap-1 text-muted-foreground">
                         <PriceHistoryDropdown disabled={isLoading} raiseHistory={compare} />
-                        <FeeParams />
+                        <GeneralSettings>
+                            <Button
+                                aria-label="Trading fees"
+                                onClick={() => posthog.capture('open-config-fees')}
+                                size="icon"
+                                title="Trading fees"
+                                type="button"
+                                variant="ghost"
+                            >
+                                <SlidersHorizontal className="size-5" />
+                            </Button>
+                        </GeneralSettings>
                     </div>
                 </div>
                 <form
