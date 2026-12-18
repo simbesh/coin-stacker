@@ -75,6 +75,20 @@ function RefreshVideo() {
     )
 }
 
+export function RefreshAnnouncementContent() {
+    return (
+        <CredenzaContent className="max-h-[96dvh] gap-4 overflow-y-auto bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))] after:hidden data-[vaul-drawer-direction=bottom]:mt-0 data-[vaul-drawer-direction=bottom]:max-h-[96dvh] md:max-w-3xl md:p-6 [@media(max-height:600px)]:gap-2 [@media(max-height:600px)]:p-3">
+            <div className="space-y-1.5">
+                <CredenzaTitle className="text-xl max-sm:text-lg md:pr-6">New look, same best prices</CredenzaTitle>
+                <CredenzaDescription className="[@media(max-height:480px)]:sr-only">
+                    We’ve refreshed the UI and added colour themes.
+                </CredenzaDescription>
+            </div>
+            <RefreshVideo />
+        </CredenzaContent>
+    )
+}
+
 export default function RefreshAnnouncement() {
     const [open, setOpen] = useState(() => shouldShowRefreshAnnouncement(window))
 
@@ -87,15 +101,7 @@ export default function RefreshAnnouncement() {
 
     return (
         <Credenza onOpenChange={handleOpenChange} open={open}>
-            <CredenzaContent className="max-h-[96dvh] gap-4 overflow-y-auto bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))] after:hidden data-[vaul-drawer-direction=bottom]:mt-0 data-[vaul-drawer-direction=bottom]:max-h-[96dvh] md:max-w-3xl md:p-6 [@media(max-height:600px)]:gap-2 [@media(max-height:600px)]:p-3">
-                <div className="space-y-1.5">
-                    <CredenzaTitle className="text-xl max-sm:text-lg md:pr-6">New look, same best prices</CredenzaTitle>
-                    <CredenzaDescription className="[@media(max-height:480px)]:sr-only">
-                        We’ve refreshed the UI and added colour themes.
-                    </CredenzaDescription>
-                </div>
-                <RefreshVideo />
-            </CredenzaContent>
+            <RefreshAnnouncementContent />
         </Credenza>
     )
 }
