@@ -1,5 +1,9 @@
 import type { PriceQueryParams } from '@/types/types'
 
+export function defaultTradeAmount(side: PriceQueryParams['side'], coin: string) {
+    return side === 'buy' && coin === 'BTC' ? '0.1' : '1'
+}
+
 export function isValidAmount(amount: string) {
     return Number.isFinite(Number(amount)) && Number(amount) > 0
 }

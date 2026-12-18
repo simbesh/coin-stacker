@@ -3,7 +3,7 @@
 
 Compare prices across Australian exchanges and find the best price for your next trade.
 
-The comparison starts at 1 BTC in AUD. Choose Buy or Sell, enter an amount and select a currency. Prices include trading fees and order book liquidity. Expand any result to inspect its costs or turn on withdrawal fees to include them in the ranking. Recent comparisons are saved in this browser.
+The comparison starts with a buy of 0.1 BTC in AUD. Choose Buy or Sell, enter an amount and select a currency. Prices include trading fees and order book liquidity. Expand any result to inspect its costs or turn on withdrawal fees to include them in the ranking. Recent comparisons are saved in this browser.
 
 Expand the filtered results to see disabled exchanges. **Enable** turns an exchange on immediately. Choose **Refresh prices** to include it in the current comparison or **Not now** to keep the displayed prices.
 

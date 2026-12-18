@@ -34,7 +34,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog'
-import { isValidAmount, recentComparisons } from '@/lib/comparison'
+import { defaultTradeAmount, isValidAmount, recentComparisons } from '@/lib/comparison'
 import { LocalStorageKeys } from '@/lib/constants'
 import { getDisabledExchanges, useEnabledExchanges } from '@/lib/enabled-exchanges'
 import { useExchangeFees } from '@/lib/exchange-fees'
@@ -209,9 +209,11 @@ const PriceLookup = () => {
         false,
     )
     const [amount, setAmount] = useQueryState('amount')
-    const [localAmount, setLocalAmount] = useState(amount ?? '1')
     const [coin, setCoin] = useQueryState('coin')
     const selectedCoin = coin || 'BTC'
+    // Switching sides or coins shouldn't change the amount already in the form.
+    const [defaultAmount] = useState(() => defaultTradeAmount(side, selectedCoin))
+    const [localAmount, setLocalAmount] = useState<string>(amount ?? defaultAmount)
     const [quoteParam, setQuote] = useQueryState('quote', { defaultValue: 'AUD' })
     const quote = quoteParam || 'AUD'
     const [isLoading, setIsLoading] = useState(false)
@@ -320,8 +322,8 @@ const PriceLookup = () => {
     )
 
     useEffect(() => {
-        setLocalAmount(amount ?? '1')
-    }, [amount])
+        setLocalAmount(amount ?? defaultAmount)
+    }, [amount, defaultAmount])
 
     useEffect(() => {
         if (initialAutoFetchCheckedRef.current) {
