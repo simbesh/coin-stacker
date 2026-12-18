@@ -701,9 +701,10 @@ button:focus-visible img {
     font-variant-numeric: tabular-nums;
     text-align: right;
     overflow-wrap: anywhere;
-    table-layout: fixed;
     border-spacing: 0;
     border-collapse: separate;
+    /* Fixed layout reserves space for hidden columns when a breakdown or error spans the row. */
+    @apply lg:table-fixed;
 }
 .quote-table th {
     font-weight: 500;
