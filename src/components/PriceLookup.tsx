@@ -3,7 +3,7 @@
 import { captureException } from '@sentry/nextjs'
 import { useLocalStorage } from '@uidotdev/usehooks'
 import { cloneDeep, round } from 'lodash'
-import { ArrowRight, ChevronRight, CircleAlert, HelpCircle, Pencil, X } from 'lucide-react'
+import { ArrowDownLeft, ArrowRight, ArrowUpRight, ChevronRight, CircleAlert, HelpCircle, Pencil, X } from 'lucide-react'
 import { useQueryState } from 'nuqs'
 import posthog from 'posthog-js'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -700,7 +700,14 @@ const PriceLookup = () => {
                                 aria-live="polite"
                                 className="flex min-w-0 flex-wrap items-center gap-2 font-semibold text-xl tracking-tight [overflow-wrap:anywhere]"
                             >
-                                <span className="capitalize">{resultInput.side}</span>
+                                <span className="trade-badge" data-side={resultInput.side}>
+                                    {resultInput.side === 'buy' ? (
+                                        <ArrowDownLeft aria-hidden />
+                                    ) : (
+                                        <ArrowUpRight aria-hidden />
+                                    )}
+                                    {resultInput.side}
+                                </span>
                                 {resultInput.amount}
                                 <Coin symbol={resultInput.coin} />
                                 {resultInput.coin} in {resultInput.quote}
@@ -735,16 +742,7 @@ const PriceLookup = () => {
                             </HybridTooltip>
                         </div>
                     </div>
-                    {isLoading && (
-                        <output className="query-progress block">
-                            <span className="sr-only">Checking exchanges {progress}</span>
-                            <div
-                                style={{
-                                    transform: `scaleX(${priceQueryProgress ? priceQueryProgress.completed / (priceQueryProgress.total || 1) : 0})`,
-                                }}
-                            />
-                        </output>
-                    )}
+                    {isLoading && <output className="sr-only">Checking exchanges {progress}</output>}
                     <PriceLookupTable
                         bestAvgPrice={bestAvgPrice}
                         errors={priceQueryResult.errors}
@@ -752,6 +750,9 @@ const PriceLookup = () => {
                         includeWithdrawalFees={includeWithdrawalFees}
                         isLoading={isLoading}
                         loadingWithdrawalFees={loadingWithdrawalFees}
+                        progressFraction={
+                            priceQueryProgress?.total ? priceQueryProgress.completed / priceQueryProgress.total : 0
+                        }
                         resultInput={resultInput}
                         setHideFiltered={setHideFiltered}
                         tableData={tableData}

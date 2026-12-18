@@ -153,6 +153,29 @@
     }
 }
 
+/* Graphite is also the initial palette before a preference has been saved. */
+:root:not([data-palette]),
+:root[data-palette="Graphite"],
+:root[data-palette="Slate"],
+:root[data-palette="Follow trade"] {
+    & [data-side="buy"] {
+        --highlight: #00705c;
+        --control: #e3f7f1;
+    }
+    & [data-side="sell"] {
+        --highlight: #b51e39;
+        --control: #ffeaed;
+    }
+    &.dark [data-side="buy"] {
+        --highlight: #5be3c3;
+        --control: #1c363e;
+    }
+    &.dark [data-side="sell"] {
+        --highlight: #ff7581;
+        --control: #46202a;
+    }
+}
+
 .palette-option {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -264,11 +287,6 @@
                 transform 280ms var(--ease-press),
                 background-color 200ms ease-out,
                 border-color 200ms ease-out;
-        }
-        & .trade-side::before {
-            transition:
-                transform 220ms var(--ease-press),
-                background-color 200ms ease-out;
         }
         & .brand stop,
         & .price-waves stop {

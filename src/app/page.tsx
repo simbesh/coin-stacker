@@ -10,7 +10,14 @@ export default function HomePage() {
                 <h1>
                     Compare crypto <span>prices</span>
                 </h1>
-                <p>Find the best deal across Australian exchanges, trading fees included.</p>
+                <p>
+                    See prices and{' '}
+                    <span aria-hidden="true" className="fee-flip">
+                        <span>trading</span>
+                        <span>withdrawal</span>
+                    </span>
+                    <span className="fee-static">trading and withdrawal</span> fees across Australian exchanges.
+                </p>
             </header>
             <ClientOnly>
                 <PriceLookup />

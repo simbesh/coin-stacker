@@ -24,6 +24,7 @@ interface TableProps {
     includeWithdrawalFees: boolean
     isLoading: boolean
     loadingWithdrawalFees: Record<string, boolean>
+    progressFraction: number
     resultInput: PriceQueryParams
     setHideFiltered: (hide: boolean) => void
     tableData: QuoteRow[]
@@ -197,6 +198,7 @@ export default function PriceLookupTable({
     hideFiltered,
     setHideFiltered,
     isLoading,
+    progressFraction,
     resultInput,
     includeWithdrawalFees,
     withdrawalFees,
@@ -229,6 +231,13 @@ export default function PriceLookupTable({
                         </th>
                         <th scope="col">
                             <span className="sr-only">Details</span>
+                            {isLoading && (
+                                <span
+                                    aria-hidden="true"
+                                    className="query-progress"
+                                    style={{ transform: `scaleX(${progressFraction})` }}
+                                />
+                            )}
                         </th>
                     </tr>
                 </thead>

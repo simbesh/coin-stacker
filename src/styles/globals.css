@@ -124,6 +124,7 @@
 
 @layer base {
     :root {
+        --nav-height: 76px;
         --foreground: 225 10% 10%;
         --destructive: 0 72% 49%;
         --destructive-foreground: 0 0% 100%;
@@ -163,8 +164,15 @@
         @apply border-border;
     }
     body {
-        background-image: linear-gradient(transparent, var(--page-end));
-        @apply flex min-h-dvh flex-col bg-background text-foreground antialiased;
+        @apply isolate flex min-h-dvh flex-col bg-background text-foreground antialiased;
+    }
+    body::before {
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        content: "";
+        background: linear-gradient(transparent, var(--page-end));
     }
     button:enabled {
         cursor: pointer;
@@ -191,7 +199,7 @@
     z-index: 40;
     display: flex;
     align-items: center;
-    height: 76px;
+    height: var(--nav-height);
     background: hsl(var(--background) / 0.88);
     border-bottom: 1px solid hsl(var(--border) / 0.6);
     backdrop-filter: blur(18px);
@@ -209,8 +217,8 @@ footer {
     padding: var(--space) 18px 40px;
 }
 .price-waves {
-    position: absolute;
-    inset: var(--space) 0 auto;
+    position: fixed;
+    inset: calc(var(--nav-height) + var(--space)) 0 auto;
     z-index: -1;
     height: 600px;
     pointer-events: none;
@@ -260,6 +268,47 @@ footer {
     letter-spacing: -0.016em;
     text-wrap: balance;
 }
+.fee-flip {
+    display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .fee-static {
+        @apply sr-only;
+    }
+    .fee-flip {
+        display: inline-grid;
+        font-weight: 550;
+        color: var(--highlight);
+        perspective: 180px;
+    }
+    .fee-flip span {
+        grid-area: 1 / 1;
+        padding-inline: 0.4em;
+        background: color-mix(in srgb, currentColor 9%, transparent);
+        border-radius: 0.35em;
+        backface-visibility: hidden;
+        animation: flip-fee 6s ease-in-out infinite;
+    }
+    .fee-flip span:last-child {
+        animation-delay: -3s;
+    }
+    .intro p:hover .fee-flip span {
+        animation-play-state: paused;
+    }
+}
+@keyframes flip-fee {
+    0%,
+    45% {
+        transform: rotateX(0deg);
+    }
+    50%,
+    95% {
+        transform: rotateX(180deg);
+    }
+    100% {
+        transform: rotateX(360deg);
+    }
+}
 .trade-card {
     width: min(560px, 100%);
     padding: 24px;
@@ -287,7 +336,9 @@ footer {
     box-shadow:
         inset 0 1px 1px #ffffff18,
         0 1px 4px #0002;
-    transition: transform 220ms var(--ease-press);
+    transition:
+        transform 220ms var(--ease-press),
+        background-color 200ms ease-out;
 }
 .trade-side[data-side="sell"]::before {
     transform: translateX(100%);
@@ -307,8 +358,25 @@ footer {
 .trade-side svg {
     width: 18px;
 }
-.trade-side button[aria-pressed="true"] {
+.trade-side button[aria-pressed="true"],
+.trade-badge {
     color: var(--highlight);
+}
+.trade-badge {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+    padding: 4px 9px;
+    font-size: 15px;
+    line-height: 1.4;
+    text-transform: capitalize;
+    letter-spacing: normal;
+    background: var(--control);
+    border-radius: 9px;
+}
+.trade-badge svg {
+    width: 16px;
+    height: 16px;
 }
 .amount-box,
 .quote-row {
@@ -462,17 +530,6 @@ footer {
     outline: none;
     scroll-margin-top: 84px;
 }
-.query-progress {
-    height: 3px;
-    margin: 0 12px 5px;
-    background: var(--color-border);
-}
-.query-progress div {
-    height: 100%;
-    background: var(--color-ring);
-    transform-origin: left;
-    transition: transform 180ms var(--ease-press);
-}
 @media (hover: hover) and (pointer: fine) {
     .exchange-count:hover,
     .trade-side button:hover:not([aria-pressed="true"]) {
@@ -548,8 +605,8 @@ button:focus-visible img {
     }
 }
 @media (max-width: 640px) {
-    .site-nav {
-        height: 64px;
+    :root {
+        --nav-height: 64px;
     }
     .brand {
         gap: 5px;
@@ -573,7 +630,7 @@ button:focus-visible img {
         font-size: 15px;
     }
     .price-waves {
-        inset-block-start: 35px;
+        inset-block-start: calc(var(--nav-height) + 35px);
         height: 340px;
         opacity: 0.65;
     }
@@ -659,9 +716,20 @@ button:focus-visible img {
     padding: 14px 10px;
 }
 .quote-table thead {
+    position: relative;
     font-size: 13px;
     color: var(--color-muted-foreground);
     background-color: var(--surface);
+}
+.query-progress {
+    position: absolute;
+    inset: auto 0 -1px;
+    z-index: 1;
+    height: 3px;
+    pointer-events: none;
+    background: var(--color-ring);
+    transform-origin: left;
+    transition: transform 180ms var(--ease-press);
 }
 .quote-table th:first-child {
     padding-left: 20px;
