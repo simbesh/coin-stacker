@@ -1,5 +1,11 @@
 import { LocalStorageKeys } from './constants'
 
+export function refreshVideoSrc(portrait: boolean, resolvedTheme: string | undefined) {
+    const layout = portrait ? 'mobile' : 'desktop'
+    const variant = resolvedTheme === 'light' ? '-light' : ''
+    return `/updates/refresh-${layout}${variant}.mp4`
+}
+
 interface Browser {
     localStorage: Pick<Storage, 'getItem' | 'setItem'>
 }

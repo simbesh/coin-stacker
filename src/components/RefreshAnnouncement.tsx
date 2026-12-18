@@ -2,10 +2,11 @@
 
 import { useMediaQuery } from '@uidotdev/usehooks'
 import { Pause, Play, RotateCcw } from 'lucide-react'
+import { useTheme } from 'next-themes'
 import { useRef, useState } from 'react'
 import { Credenza, CredenzaClose, CredenzaContent, CredenzaDescription, CredenzaTitle } from '@/components/Credenza'
 import { Button } from '@/components/ui/button'
-import { dismissRefreshAnnouncement, shouldShowRefreshAnnouncement } from '@/lib/refresh-announcement'
+import { dismissRefreshAnnouncement, refreshVideoSrc, shouldShowRefreshAnnouncement } from '@/lib/refresh-announcement'
 import { cn } from '@/lib/utils'
 
 const playbackActions = {
@@ -15,6 +16,7 @@ const playbackActions = {
 }
 
 function RefreshVideo() {
+    const { resolvedTheme } = useTheme()
     const portrait = useMediaQuery('(max-width: 768px) and (orientation: portrait)')
     const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
     const video = useRef<HTMLVideoElement>(null)
@@ -43,7 +45,7 @@ function RefreshVideo() {
                 aria-label="Slate is the default theme. Choose Follow trade in the palette menu, then switch from Buy to Sell."
                 autoPlay={!reduceMotion}
                 className={cn(
-                    'mx-auto w-full shrink-0 rounded-xl border bg-black',
+                    'mx-auto w-full shrink-0 rounded-xl border bg-background',
                     portrait
                         ? 'aspect-[9/16] max-w-[min(35dvh,calc(54dvh-8rem))]'
                         : 'aspect-[8/5] max-w-[min(96dvh,calc(153.6dvh-13.5rem))]',
@@ -56,7 +58,7 @@ function RefreshVideo() {
                 onPlay={() => setPlayback('playing')}
                 playsInline
                 ref={video}
-                src={portrait ? '/updates/refresh-mobile.mp4' : '/updates/refresh-desktop.mp4'}
+                src={refreshVideoSrc(portrait, resolvedTheme)}
             />
             <div className="flex shrink-0 items-center justify-between gap-3">
                 <Button className="gap-2 rounded-xl" onClick={togglePlayback} type="button" variant="ghost">

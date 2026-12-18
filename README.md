@@ -13,7 +13,7 @@ Open **Exchanges** from the settings icon, the exchange count or the sliders ico
 
 Slate is the default colour theme. Use the palette button in the header to change it. Clicking a theme applies it and closes the picker. Follow trade switches between Tasman for Buy and Reef for Sell. The sun and moon button switches between light and dark mode independently. Both preferences are saved in this browser.
 
-The new look announcement plays a short walkthrough sized for the screen. It waits for you to press Play if you prefer reduced motion. Dismissing it saves `cs-refresh-announcement-dismissed` in this browser.
+The new look announcement plays a short walkthrough that matches the screen layout and light or dark mode. It waits for you to press Play if you prefer reduced motion. Dismissing it saves `cs-refresh-announcement-dismissed` in this browser.
 
 ![coinstacker-screenshot](./.github/screenshot-2026.png)
 
