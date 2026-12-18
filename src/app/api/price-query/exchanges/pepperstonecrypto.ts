@@ -5,7 +5,7 @@ const DEPTH_URL = 'https://api.pcrypto.com/openapi/quote/v1/depth'
 const INVALID_SYMBOL = -100_010
 const UNSUPPORTED_SYMBOL = -100_011
 
-const decimal = z.union([z.string(), z.number()]).pipe(z.coerce.number().finite().positive())
+const decimal = z.union([z.string(), z.number()]).pipe(z.coerce.number<string | number>().finite().positive())
 const levels = z.array(z.tuple([decimal, decimal]))
 const depth = z.object({
     asks: levels,
