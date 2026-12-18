@@ -1,6 +1,7 @@
 import ClientOnly from '@/components/ClientOnly'
 import PriceLookup from '@/components/PriceLookup'
 import PriceWaves from '@/components/PriceWaves'
+import RefreshAnnouncement from '@/components/RefreshAnnouncement'
 
 export default function HomePage() {
     return (
@@ -21,6 +22,7 @@ export default function HomePage() {
             </header>
             <ClientOnly>
                 <PriceLookup />
+                <RefreshAnnouncement />
             </ClientOnly>
         </div>
     )

@@ -8,6 +8,7 @@ export const LocalStorageKeys = {
     IncludeWithdrawalFees: 'cs-include-withdrawal-fees-v2',
     WithdrawalFeeDialogDismissed: 'cs-withdrawal-fee-dialog-dismissed',
     BinanceAnnouncementDismissed: 'cs-binance-announcement-dismissed',
+    RefreshAnnouncementDismissed: 'cs-refresh-announcement-dismissed',
 } as const
 
 export const getAfiliateOrTradeUrl = (exchange: string, base: string, quote: string) => {
