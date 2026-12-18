@@ -7,6 +7,7 @@ import { useState } from 'react'
 import Coin from '@/components/CoinIcon'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { coinAmountColour } from '@/lib/coin-amount-colour'
 import { LocalStorageKeys } from '@/lib/constants'
 import type { PriceQueryParams } from '@/types/types'
 
@@ -59,7 +60,9 @@ export function PriceHistoryDropdown({
                     >
                         <Coin symbol={item.coin} />
                         <span className="truncate">
-                            <span className="capitalize">{item.side}</span> {item.amount} {item.coin}
+                            <span className="capitalize">{item.side}</span>{' '}
+                            <span className={`font-semibold ${coinAmountColour(item.coin)}`}>{item.amount}</span>{' '}
+                            {item.coin}
                         </span>
                         <span className="ml-auto text-muted-foreground">{item.quote ?? 'AUD'}</span>
                     </button>
