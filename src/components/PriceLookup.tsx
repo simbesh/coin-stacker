@@ -2,7 +2,7 @@
 
 import { captureException } from '@sentry/nextjs'
 import { useLocalStorage } from '@uidotdev/usehooks'
-import { cloneDeep, round } from 'lodash'
+import { round } from 'lodash'
 import {
     ArrowDownLeft,
     ArrowRight,
@@ -17,7 +17,7 @@ import {
 import { MotionConfig, motion } from 'motion/react'
 import { useQueryState } from 'nuqs'
 import posthog from 'posthog-js'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Coin from '@/components/CoinIcon'
 import { Combobox } from '@/components/Combobox'
 import ExchangeIcon from '@/components/ExchangeIcon'
@@ -39,7 +39,13 @@ import { LocalStorageKeys } from '@/lib/constants'
 import { getDisabledExchanges, useEnabledExchanges } from '@/lib/enabled-exchanges'
 import { useExchangeFees } from '@/lib/exchange-fees'
 import { readPriceQueryStream } from '@/lib/read-ndjson-stream'
-import { currencyFormat, formatExchangeName, median } from '@/lib/utils'
+import { currencyFormat, formatExchangeName } from '@/lib/utils'
+import {
+    calculateTotalWithWithdrawalFees,
+    isWithdrawalFees,
+    resolveWithdrawalFees,
+    type WithdrawalFees,
+} from '@/lib/withdrawal-fees'
 import type { PriceQueryBest, PriceQueryError, PriceQueryStreamEvent } from '@/types/price-query'
 import type { PriceQueryParams } from '@/types/types'
 import { LabeledSwitch } from './LabeledSwitch'
@@ -51,62 +57,7 @@ import { HybridTooltip, HybridTooltipContent, HybridTooltipTrigger } from './ui/
 const DEBUG = process.env.NEXT_PUBLIC_MOCK_PRICES === 'true'
 const PRICE_QUERY_MAX_ATTEMPTS = 3
 
-export interface WithdrawalFees {
-    fees: Record<string, number>
-    feeType?: 'dynamic' | 'static' | 'unavailable'
-}
-
 type PriceQueryResult = PriceQueryBest
-
-const isWithdrawalFees = (value: unknown): value is WithdrawalFees => {
-    if (!(value && typeof value === 'object' && 'fees' in value && value.fees && typeof value.fees === 'object')) {
-        return false
-    }
-
-    const hasValidFees = Object.values(value.fees).every((fee) => typeof fee === 'number' && Number.isFinite(fee))
-    const hasValidFeeType =
-        !('feeType' in value) ||
-        value.feeType === undefined ||
-        value.feeType === 'dynamic' ||
-        value.feeType === 'static' ||
-        value.feeType === 'unavailable'
-    return hasValidFees && hasValidFeeType
-}
-
-function calculateTotalWithWithdrawalFees(
-    best: PriceQueryResult,
-    options: {
-        coin: string
-        finalWithdrawalFees: Record<string, WithdrawalFees>
-        includeWithdrawalFees: boolean
-        side: 'buy' | 'sell'
-    },
-): number {
-    const { includeWithdrawalFees, coin, finalWithdrawalFees, side } = options
-    let totalIncFees = best.netCost
-    if (!(includeWithdrawalFees && coin)) {
-        return totalIncFees
-    }
-
-    const exchangeFees = finalWithdrawalFees[best.exchange]
-    if (!exchangeFees) {
-        return totalIncFees
-    }
-
-    const withdrawalFee = exchangeFees.fees[coin] ?? exchangeFees.fees.override
-    if (withdrawalFee === undefined) {
-        return totalIncFees
-    }
-
-    const withdrawalFeeAUD = withdrawalFee * best.netPrice
-    if (side === 'buy') {
-        totalIncFees += withdrawalFeeAUD
-    } else {
-        totalIncFees -= withdrawalFeeAUD
-    }
-
-    return totalIncFees
-}
 
 function filterPriceOutliers(prices: number[]): number[] {
     if (prices.length === 0) {
@@ -247,39 +198,21 @@ const PriceLookup = () => {
     const activePriceQueryRef = useRef<AbortController | undefined>(undefined)
     const priceQueryIdRef = useRef(0)
     const [loadingWithdrawalFees, setLoadingWithdrawalFees] = useState<Record<string, boolean>>({})
-    const fetchedWithdrawalFeesRef = useRef<Set<string>>(new Set())
-    const [finalWithdrawalFees, setFinalWithdrawalFees] = useState<Record<string, WithdrawalFees>>({})
+    const feeExpiryRef = useRef(new Map<string, number>())
     const resultCoin = resultInput?.coin ?? ''
     const resultSide = resultInput?.side ?? side
 
-    useEffect(() => {
-        const allFees: number[] = []
-        const newWithdrawalFees = cloneDeep(feesByCoin[resultCoin] ?? {})
-        if (!resultCoin) {
-            setFinalWithdrawalFees(newWithdrawalFees)
-            return
-        }
-
-        for (const data of Object.values(newWithdrawalFees)) {
-            if (data.feeType !== undefined && data.fees[resultCoin] !== undefined) {
-                allFees.push(data.fees[resultCoin])
-            }
-        }
-        const medianFee = median(allFees)
-        if (medianFee !== undefined) {
-            for (const data of Object.values(newWithdrawalFees)) {
-                if (data.feeType === undefined) {
-                    data.fees[resultCoin] = medianFee
-                }
-            }
-        }
-        setFinalWithdrawalFees(newWithdrawalFees)
-    }, [feesByCoin, resultCoin])
+    const finalWithdrawalFees = useMemo(
+        () => resolveWithdrawalFees(feesByCoin[resultCoin] ?? {}, resultCoin, Number(resultInput?.amount)),
+        [feesByCoin, resultCoin, resultInput?.amount],
+    )
 
     // Fetch withdrawal fees from API
     const fetchWithdrawalFees = useCallback(async (exchange: string, currency: string) => {
+        let result: WithdrawalFees | undefined
         try {
-            const response = await fetch(`/api/exchange/withdrawal-fee?exchange=${exchange}&currency=${currency}`)
+            const query = new URLSearchParams({ exchange, currency })
+            const response = await fetch(`/api/exchange/withdrawal-fee?${query}`)
             if (response.ok) {
                 let data: unknown
                 try {
@@ -298,13 +231,18 @@ const PriceLookup = () => {
                     })
                     return
                 }
+                result = data
+            }
+        } catch (error) {
+            console.error('Error fetching withdrawal fees:', error)
+        } finally {
+            const data = result ?? (exchange === 'kraken' ? { fees: {} } : undefined)
+            if (data) {
                 setFeesByCoin((prev) => ({
                     ...prev,
                     [currency]: { ...prev[currency], [exchange]: data },
                 }))
             }
-        } catch (error) {
-            console.error('Error fetching withdrawal fees:', error)
         }
     }, [])
 
@@ -369,6 +307,7 @@ const PriceLookup = () => {
             // Calculate total including withdrawal fees for each result
             const resultsWithWithdrawalFees = priceQueryResult.best.map((best) => ({
                 ...best,
+                limitReason: includeWithdrawalFees ? finalWithdrawalFees[best.exchange]?.limitReason : undefined,
                 totalIncFees: calculateTotalWithWithdrawalFees(best, {
                     includeWithdrawalFees,
                     coin: resultCoin,
@@ -380,6 +319,9 @@ const PriceLookup = () => {
             // Sort by totalIncFees when includeWithdrawalFees is true, otherwise by netCost
             const sortField = includeWithdrawalFees ? 'totalIncFees' : 'netCost'
             resultsWithWithdrawalFees.sort((a, b) => {
+                if (Boolean(a.limitReason) !== Boolean(b.limitReason)) {
+                    return a.limitReason ? 1 : -1
+                }
                 const aInOutliers = removedOutliers.includes(a.grossAveragePrice)
                 const bInOutliers = removedOutliers.includes(b.grossAveragePrice)
                 if (aInOutliers && !bInOutliers) {
@@ -410,12 +352,14 @@ const PriceLookup = () => {
                     includeWithdrawalFees,
                     side: resultSide,
                 }),
-                filteredReason: removedOutliers.includes(best.grossAveragePrice)
-                    ? undefined
-                    : `Price outlier: ${getDifPct(resultsWithWithdrawalFees, i, {
-                          includeWithdrawalFees,
-                          side: resultSide,
-                      })}`,
+                filteredReason:
+                    best.limitReason ??
+                    (removedOutliers.includes(best.grossAveragePrice)
+                        ? undefined
+                        : `Price outlier: ${getDifPct(resultsWithWithdrawalFees, i, {
+                              includeWithdrawalFees,
+                              side: resultSide,
+                          })}`),
             }))
             setTableData(data)
         }
@@ -429,7 +373,7 @@ const PriceLookup = () => {
             // Only set loading and fetch for exchanges we haven't fetched yet
             const exchangesToFetch = exchanges.filter((exchange) => {
                 const key = `${exchange}-${resultCoin}`
-                return !fetchedWithdrawalFeesRef.current.has(key)
+                return (feeExpiryRef.current.get(key) ?? 0) <= Date.now()
             })
 
             if (exchangesToFetch.length > 0) {
@@ -441,7 +385,10 @@ const PriceLookup = () => {
                 Promise.all(
                     exchangesToFetch.map(async (exchange) => {
                         const key = `${exchange}-${resultCoin}`
-                        fetchedWithdrawalFeesRef.current.add(key)
+                        feeExpiryRef.current.set(
+                            key,
+                            exchange === 'kraken' ? Date.now() + 60_000 : Number.POSITIVE_INFINITY,
+                        )
                         await fetchWithdrawalFees(exchange, resultCoin)
                         setLoadingWithdrawalFees((prev) => ({ ...prev, [key]: false }))
                     }),

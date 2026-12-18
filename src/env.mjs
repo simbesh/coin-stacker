@@ -7,6 +7,8 @@ export const env = createEnv({
      * isn't built with invalid env vars.
      */
     server: {
+        KRAKEN_KEY: z.string().trim().optional(),
+        KRAKEN_SECRET: z.string().trim().optional(),
         NODE_ENV: z.enum(['development', 'test', 'production']),
     },
 
@@ -24,6 +26,8 @@ export const env = createEnv({
      * middlewares) or client-side so we need to destruct manually.
      */
     runtimeEnv: {
+        KRAKEN_KEY: process.env.KRAKEN_KEY,
+        KRAKEN_SECRET: process.env.KRAKEN_SECRET,
         NODE_ENV: process.env.NODE_ENV,
         // NEXT_PUBLIC_CLIENTVAR: process.env.NEXT_PUBLIC_CLIENTVAR,
     },
