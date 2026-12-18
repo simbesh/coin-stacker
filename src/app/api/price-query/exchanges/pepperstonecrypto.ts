@@ -1,144 +1,48 @@
-import { type ExchangeHandler, MarketNotFoundError, type OrderBookLevel } from '../types'
+import { z } from 'zod'
+import { type ExchangeHandler, MarketNotFoundError } from '../types'
 
-const PEPPERSTONE_CRYPTO_ORDERBOOK_URL = 'https://nodes.pepperstonecrypto.com/market/get-open-orders'
-const PEPPERSTONE_CRYPTO_ORDERBOOK_DEPTH = 50
+const DEPTH_URL = 'https://api.pcrypto.com/openapi/quote/v1/depth'
+const INVALID_SYMBOL = -100_010
+const UNSUPPORTED_SYMBOL = -100_011
 
-type PepperstoneSide = 'BUY' | 'SELL'
+const decimal = z.union([z.string(), z.number()]).pipe(z.coerce.number().finite().positive())
+const levels = z.array(z.tuple([decimal, decimal]))
+const depth = z.object({
+    asks: levels,
+    bids: levels,
+    lastUpdateId: z.number().int().optional(),
+})
 
-interface PepperstoneOrder {
-    CurrencyType?: unknown
-    MarketType?: unknown
-    Rate?: unknown
-    Volume?: unknown
-}
+export const getPepperstoneCryptoOrderBook: ExchangeHandler = async (base, quote) => {
+    const params = new URLSearchParams({ symbol: `${base}${quote}`.toUpperCase(), limit: '50' })
+    const response = await fetch(`${DEPTH_URL}?${params}`, {
+        cache: 'no-store',
+        signal: AbortSignal.timeout(10_000),
+    })
+    if (!response.ok) {
+        throw new Error(`Pepperstone Crypto API error: HTTP ${response.status}`)
+    }
 
-interface PepperstoneOrderBookResponse {
-    data?: {
-        Orders?: unknown
-        Pair?: unknown
-        Type?: unknown
-    } | null
-    errorMessage?: unknown
-    status?: unknown
-}
+    // Pepperstone returns application errors with HTTP 200, including unsupported markets.
+    const payload: unknown = await response.json()
+    if (payload && typeof payload === 'object' && 'code' in payload) {
+        if (payload.code === INVALID_SYMBOL || payload.code === UNSUPPORTED_SYMBOL) {
+            throw new MarketNotFoundError(`${base}/${quote}`, 'pepperstonecrypto')
+        }
+        throw new Error(`Pepperstone Crypto API error: ${payload.code}`)
+    }
 
-export const getPepperstoneCryptoOrderBook: ExchangeHandler = async (base: string, quote: string) => {
-    const symbol = `${base}/${quote}`
-    const pair = `${quote}_${base}`
-
-    const [bids, asks] = await Promise.all([
-        fetchPepperstoneCryptoLevels(pair, symbol, quote, base, 'BUY'),
-        fetchPepperstoneCryptoLevels(pair, symbol, quote, base, 'SELL'),
-    ])
+    const book = depth.safeParse(payload)
+    if (!book.success) {
+        throw new Error(`Pepperstone Crypto returned an invalid order book for ${base}/${quote}`)
+    }
 
     const timestamp = Date.now()
     return {
-        asks,
-        bids,
+        asks: book.data.asks.sort(([a], [b]) => a - b),
+        bids: book.data.bids.sort(([a], [b]) => b - a),
         datetime: new Date(timestamp).toISOString(),
-        nonce: timestamp,
+        nonce: book.data.lastUpdateId ?? timestamp,
         timestamp,
     }
-}
-
-async function fetchPepperstoneCryptoLevels(
-    pair: string,
-    symbol: string,
-    marketType: string,
-    currencyType: string,
-    side: PepperstoneSide,
-): Promise<OrderBookLevel[]> {
-    const response = await fetch(
-        `${PEPPERSTONE_CRYPTO_ORDERBOOK_URL}/${pair}/${side}/${PEPPERSTONE_CRYPTO_ORDERBOOK_DEPTH}`,
-    )
-
-    if (!response.ok) {
-        if (response.status === 404) {
-            throw new MarketNotFoundError(symbol, 'pepperstonecrypto')
-        }
-
-        throw new Error(`Pepperstone Crypto API error: ${response.status}`)
-    }
-
-    const json: PepperstoneOrderBookResponse = await response.json()
-
-    if (json.status !== 'Success') {
-        const errorMessage = typeof json.errorMessage === 'string' ? json.errorMessage : 'Pepperstone Crypto API error'
-
-        if (errorMessage.toLowerCase().includes('invalid market_currency pair')) {
-            throw new MarketNotFoundError(symbol, 'pepperstonecrypto')
-        }
-
-        throw new Error(errorMessage)
-    }
-
-    if (!json.data || json.data.Pair !== pair || json.data.Type !== side) {
-        throw new Error(`Pepperstone Crypto returned an invalid ${side} order book payload for ${symbol}`)
-    }
-
-    return parsePepperstoneCryptoLevels(json.data.Orders, marketType, currencyType, side)
-}
-
-function parsePepperstoneCryptoLevels(
-    orders: unknown,
-    marketType: string,
-    currencyType: string,
-    side: PepperstoneSide,
-): OrderBookLevel[] {
-    if (!Array.isArray(orders)) {
-        return []
-    }
-
-    const levels: OrderBookLevel[] = []
-
-    for (const order of orders) {
-        if (!isPepperstoneOrder(order, marketType, currencyType)) {
-            continue
-        }
-
-        const price = toFiniteNumber(order.Rate)
-        const amount = toFiniteNumber(order.Volume)
-
-        if (price === undefined || amount === undefined || price <= 0 || amount <= 0) {
-            continue
-        }
-
-        levels.push([price, amount])
-    }
-
-    levels.sort((left, right) => (side === 'BUY' ? right[0] - left[0] : left[0] - right[0]))
-    return levels
-}
-
-function toFiniteNumber(value: unknown): number | undefined {
-    if (typeof value === 'number') {
-        return Number.isFinite(value) ? value : undefined
-    }
-
-    if (typeof value === 'string') {
-        const parsed = Number(value)
-        return Number.isFinite(parsed) ? parsed : undefined
-    }
-
-    return undefined
-}
-
-function isPepperstoneOrder(order: unknown, marketType: string, currencyType: string): order is PepperstoneOrder {
-    if (!isRecord(order)) {
-        return false
-    }
-
-    if (order.MarketType !== undefined && order.MarketType !== marketType) {
-        return false
-    }
-
-    if (order.CurrencyType !== undefined && order.CurrencyType !== currencyType) {
-        return false
-    }
-
-    return true
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null
 }

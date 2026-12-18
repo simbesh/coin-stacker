@@ -2,7 +2,6 @@ const FAVICON_URL = 'https://www.google.com/s2/favicons?sz=64&domain='
 const EXCHANGE_URLS: Record<string, string> = {
     binance: 'https://www.binance.com',
     bitaroo: 'https://www.bitaroo.com.au',
-    btcmarkets: 'https://www.btcmarkets.net',
     coinbase: 'https://www.coinbase.com',
     coinjar: 'https://www.coinjar.com.au',
     coinjarAlt: 'https://exchange.coinjar.com/favicon.ico',
@@ -22,12 +21,9 @@ const EXCHANGE_URLS: Record<string, string> = {
     // elbaite: 'https://www.elbaite.com',
 }
 const ALT_EXCHANGE_URLS: Record<string, string> = {
+    btcmarkets: '/i/btcmarkets.svg',
     coinjar: '/i/coinjar-favicon.ico',
     swyftx: 'https://swyftx.com/favicon.ico',
-}
-
-export const EXCHANGE_LOGO_BACKGROUNDS: Record<string, string> = {
-    btcmarkets: '#01271c',
 }
 
 export function getExchangeLogo(name: string) {

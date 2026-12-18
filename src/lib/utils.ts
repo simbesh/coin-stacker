@@ -257,17 +257,17 @@ export function getBestOrders(
 
         let grossCost = 0
         let grossPrice = side === 'buy' ? Number.NEGATIVE_INFINITY : Number.POSITIVE_INFINITY
-        let volume = 0
         let amountLeft = amount
         let sumVolume = 0
 
         const orders = side === 'buy' ? orderbook.value.asks : orderbook.value.bids
         for (const order of orders || []) {
             grossPrice = order[0]
-            volume = order[1]
+            const volume = order[1]
             sumVolume += volume
             if (volume >= amountLeft) {
                 grossCost += grossPrice * amountLeft
+                amountLeft = 0
                 break
             }
             amountLeft -= volume
@@ -288,7 +288,8 @@ export function getBestOrders(
 
         const priceCheck =
             side === 'buy' ? grossPrice > Number.NEGATIVE_INFINITY : grossPrice < Number.POSITIVE_INFINITY
-        if (priceCheck && volume >= amountLeft) {
+        // Subtracting fractional levels can leave a tiny remainder on an exact fill.
+        if (priceCheck && amountLeft <= amount * Number.EPSILON) {
             sortedBests.push({
                 exchange,
                 netCost,

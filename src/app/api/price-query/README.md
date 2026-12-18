@@ -55,7 +55,7 @@ These exchanges have custom API implementations:
 - `coinjar.ts` - CoinJar API
 - `bitaroo.ts` - Bitaroo API (BTC/AUD only)
 - `wayex.ts` - Wayex API (requires instrument lookup)
-- `pepperstonecrypto.ts` - Pepperstone Crypto API scaffold (TODO integration)
+- `pepperstonecrypto.ts` - [Pepperstone Crypto public spot depth](https://pcrypto.com/en-au/docs/rest/market-data/) returns up to 50 levels per side for the requested pair (e.g. `BTCAUD`). The comparison applies trading fees.
 
 ### 3. Quote/Mock-based Exchanges
 
