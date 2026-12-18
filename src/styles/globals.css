@@ -610,12 +610,17 @@ button:focus-visible img {
     .brand svg {
         width: 30px;
     }
+    /* Size the gaps for the space available with mobile browser controls visible. */
+    footer {
+        padding-block: clamp(12px, 10svh - 56px, 24px);
+    }
     .comparison {
-        --space: clamp(32px, 6svh, 54px);
-        padding: var(--space) 14px 24px;
+        --space: clamp(12px, 25svh - 150px, 54px);
+        --field-gap: clamp(8px, 10svh - 56px, 16px);
+        padding: var(--space) 14px clamp(8px, var(--space) / 2, 24px);
     }
     .intro {
-        margin-bottom: 26px;
+        margin-bottom: clamp(12px, var(--space) * 0.6, 26px);
     }
     .intro h1 {
         font-size: clamp(26px, 8.5vw, 42px);
@@ -638,14 +643,18 @@ button:focus-visible img {
     }
     .amount-box,
     .quote-row {
-        padding: 14px;
-        margin-top: 16px;
+        padding: min(14px, var(--field-gap)) 14px;
+        margin-top: var(--field-gap);
     }
     .amount-box input {
         font-size: 32px;
     }
     .quote-row {
-        padding-block: 10px;
+        padding-block: min(10px, var(--field-gap));
+    }
+    .quick-coins,
+    .exchange-count {
+        margin-top: min(12px, var(--field-gap));
     }
     .quick-coins {
         gap: 5px;
@@ -659,10 +668,9 @@ button:focus-visible img {
         height: 14px;
     }
     .compare-button {
-        margin-top: 16px;
+        margin-top: var(--field-gap);
     }
     .exchange-count {
-        margin-top: 12px;
         font-size: 13px;
     }
 }
