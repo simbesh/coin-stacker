@@ -14,6 +14,7 @@ import {
     SlidersHorizontal,
     X,
 } from 'lucide-react'
+import { MotionConfig, motion } from 'motion/react'
 import { useQueryState } from 'nuqs'
 import posthog from 'posthog-js'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -728,30 +729,38 @@ const PriceLookup = () => {
                         </div>
                     </div>
                     {isLoading && <output className="sr-only">Checking exchanges {progress}</output>}
-                    <PriceLookupTable
-                        bestAvgPrice={bestAvgPrice}
-                        errors={priceQueryResult.errors}
-                        hideFiltered={hideFiltered}
-                        includeWithdrawalFees={includeWithdrawalFees}
-                        isLoading={isLoading}
-                        loadingWithdrawalFees={loadingWithdrawalFees}
-                        progressFraction={
-                            priceQueryProgress?.total ? priceQueryProgress.completed / priceQueryProgress.total : 0
-                        }
-                        resultInput={resultInput}
-                        setHideFiltered={setHideFiltered}
-                        tableData={tableData}
-                        withdrawalFees={finalWithdrawalFees}
-                    />
-                    {priceQueryResult.best.length > 0 && (
-                        <p className="mt-4 text-center text-muted-foreground text-sm">
-                            Support CoinStacker by signing up through our exchange links or{' '}
-                            <a className="underline underline-offset-4" href="https://ko-fi.com/simonbechard">
-                                buying us a coffee
-                            </a>
-                            .
-                        </p>
-                    )}
+                    <MotionConfig
+                        reducedMotion="user"
+                        transition={{
+                            layout: { duration: 0.24, ease: [0.23, 1, 0.32, 1] },
+                            opacity: { delay: 0.06, duration: 0.16, ease: 'easeOut' },
+                        }}
+                    >
+                        <PriceLookupTable
+                            bestAvgPrice={bestAvgPrice}
+                            errors={priceQueryResult.errors}
+                            hideFiltered={hideFiltered}
+                            includeWithdrawalFees={includeWithdrawalFees}
+                            isLoading={isLoading}
+                            loadingWithdrawalFees={loadingWithdrawalFees}
+                            progressFraction={
+                                priceQueryProgress?.total ? priceQueryProgress.completed / priceQueryProgress.total : 0
+                            }
+                            resultInput={resultInput}
+                            setHideFiltered={setHideFiltered}
+                            tableData={tableData}
+                            withdrawalFees={finalWithdrawalFees}
+                        />
+                        {priceQueryResult.best.length > 0 && (
+                            <motion.p className="mt-4 text-center text-muted-foreground text-sm" layout="position">
+                                Support CoinStacker by signing up through our exchange links or{' '}
+                                <a className="underline underline-offset-4" href="https://ko-fi.com/simonbechard">
+                                    buying us a coffee
+                                </a>
+                                .
+                            </motion.p>
+                        )}
+                    </MotionConfig>
                 </section>
             )}
             {priceQueryError && (

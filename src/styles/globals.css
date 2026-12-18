@@ -577,12 +577,7 @@ footer {
         }
     }
     .quote-result {
-        transition:
-            opacity 160ms ease,
-            background-color 180ms ease;
-        @starting-style {
-            opacity: 0;
-        }
+        transition: background-color 180ms ease;
     }
 }
 .trade-side:has(:focus-visible)::before,
@@ -698,7 +693,6 @@ button:focus-visible img {
     overflow: hidden;
     background: var(--color-card);
     border: 1px solid var(--color-border);
-    border-radius: 20px;
     box-shadow: var(--shadow);
 }
 .quote-table table {
@@ -707,6 +701,9 @@ button:focus-visible img {
     font-variant-numeric: tabular-nums;
     text-align: right;
     overflow-wrap: anywhere;
+    table-layout: fixed;
+    border-spacing: 0;
+    border-collapse: separate;
 }
 .quote-table th {
     font-weight: 500;
@@ -732,6 +729,7 @@ button:focus-visible img {
     transition: transform 180ms var(--ease-press);
 }
 .quote-table th:first-child {
+    width: 23%;
     padding-left: 20px;
     text-align: left;
 }
@@ -739,7 +737,10 @@ button:focus-visible img {
     width: 44px;
     padding-inline: 0 12px;
 }
-.quote-table tbody tr {
+.quote-table tbody {
+    background: var(--color-card);
+}
+.quote-table tbody :is(th, td) {
     border-top: 1px solid var(--color-border);
 }
 .best-quote {

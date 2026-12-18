@@ -1,5 +1,6 @@
 import { round } from 'lodash'
 import { ChevronDown, ExternalLink } from 'lucide-react'
+import { motion } from 'motion/react'
 import posthog from 'posthog-js'
 import { useState } from 'react'
 import { getAfiliateOrTradeUrl } from '@/lib/constants'
@@ -78,7 +79,8 @@ function ResultRow({ row, input, best, bestAverage, withdrawal, loadingFee, incl
     const feePending = includeWithdrawalFees && loadingFee
     const total = currencyFormat(row.totalIncFees)
     return (
-        <>
+        // Move the quote and its expanded breakdown together when the ranking changes.
+        <motion.tbody animate={{ opacity: 1 }} initial={{ opacity: 0 }} layout="position">
             <tr className={cn('quote-result', best && 'best-quote')}>
                 <th scope="row">
                     <ExchangeLink exchange={row.exchange} input={input} />
@@ -188,7 +190,7 @@ function ResultRow({ row, input, best, bestAverage, withdrawal, loadingFee, incl
                     </td>
                 </tr>
             )}
-        </>
+        </motion.tbody>
     )
 }
 
@@ -211,9 +213,9 @@ export default function PriceLookupTable({
         isLoading ||
         (includeWithdrawalFees && rows.some((row) => loadingWithdrawalFees[`${row.exchange}-${resultInput.coin}`]))
     return (
-        <div className="quote-table">
+        <motion.div className="quote-table" layout style={{ borderRadius: 20 }}>
             <table aria-label="Ranked exchange quotes">
-                <thead>
+                <motion.thead layout="position">
                     <tr>
                         <th scope="col">Exchange</th>
                         <th scope="col">Total ({resultInput.quote})</th>
@@ -240,22 +242,22 @@ export default function PriceLookupTable({
                             )}
                         </th>
                     </tr>
-                </thead>
-                <tbody>
-                    {rows.map((row, i) => (
-                        <ResultRow
-                            best={i === 0 && !pending && !row.filteredReason}
-                            bestAverage={bestAvgPrice === row.grossAveragePrice}
-                            includeWithdrawalFees={includeWithdrawalFees}
-                            input={resultInput}
-                            key={row.exchange}
-                            loadingFee={loadingWithdrawalFees[`${row.exchange}-${resultInput.coin}`]}
-                            row={row}
-                            withdrawal={withdrawalFees[row.exchange]}
-                        />
-                    ))}
-                    {!hideFiltered &&
-                        errors.map(({ name, error }) => (
+                </motion.thead>
+                {rows.map((row, i) => (
+                    <ResultRow
+                        best={i === 0 && !pending && !row.filteredReason}
+                        bestAverage={bestAvgPrice === row.grossAveragePrice}
+                        includeWithdrawalFees={includeWithdrawalFees}
+                        input={resultInput}
+                        key={row.exchange}
+                        loadingFee={loadingWithdrawalFees[`${row.exchange}-${resultInput.coin}`]}
+                        row={row}
+                        withdrawal={withdrawalFees[row.exchange]}
+                    />
+                ))}
+                {!hideFiltered && errors.length > 0 && (
+                    <motion.tbody layout="position">
+                        {errors.map(({ name, error }) => (
                             <tr key={name}>
                                 <th scope="row">
                                     <ExchangeLink exchange={name} input={resultInput} />
@@ -265,30 +267,36 @@ export default function PriceLookupTable({
                                 </td>
                             </tr>
                         ))}
-                </tbody>
+                    </motion.tbody>
+                )}
             </table>
             {isLoading && (
-                <div className="flex items-center justify-center gap-2 p-6 text-muted-foreground text-sm">
+                <motion.div
+                    className="flex items-center justify-center gap-2 p-6 text-muted-foreground text-sm"
+                    layout="position"
+                >
                     <Spinner className="size-4" /> Checking exchanges…
-                </div>
+                </motion.div>
             )}
             {!(isLoading || rows.length) && (
-                <p className="p-6 text-center text-muted-foreground text-sm">
+                <motion.p className="p-6 text-center text-muted-foreground text-sm" layout="position">
                     No matching prices. Try another amount or trading pair.
-                </p>
+                </motion.p>
             )}
             {filteredCount > 0 && (
-                <button
-                    aria-expanded={!hideFiltered}
-                    className="flex w-full items-center justify-center gap-2 border-t py-4 text-muted-foreground text-sm hover:text-foreground"
-                    onClick={() => setHideFiltered(!hideFiltered)}
-                    type="button"
-                >
-                    {hideFiltered ? 'Show' : 'Hide'} {filteredCount} filtered{' '}
-                    {filteredCount === 1 ? 'result' : 'results'}
-                    <ChevronDown className={cn('size-4', !hideFiltered && 'rotate-180')} />
-                </button>
+                <motion.div layout="position">
+                    <button
+                        aria-expanded={!hideFiltered}
+                        className="flex w-full items-center justify-center gap-2 border-t py-4 text-muted-foreground text-sm hover:text-foreground"
+                        onClick={() => setHideFiltered(!hideFiltered)}
+                        type="button"
+                    >
+                        {hideFiltered ? 'Show' : 'Hide'} {filteredCount} filtered{' '}
+                        {filteredCount === 1 ? 'result' : 'results'}
+                        <ChevronDown className={cn('size-4', !hideFiltered && 'rotate-180')} />
+                    </button>
+                </motion.div>
             )}
-        </div>
+        </motion.div>
     )
 }
