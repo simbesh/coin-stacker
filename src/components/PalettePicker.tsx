@@ -17,8 +17,8 @@ function Swatch({ name }: { name: Palette }) {
                 {name === 'Follow trade' && (
                     <defs>
                         <linearGradient id="trade-wave">
-                            <stop offset=".4" stopColor="#5be3c3" />
-                            <stop offset=".6" stopColor="#ff7581" />
+                            <stop offset=".4" stopColor="var(--buy-accent)" />
+                            <stop offset=".6" stopColor="var(--sell-accent)" />
                         </linearGradient>
                     </defs>
                 )}
@@ -95,11 +95,11 @@ export default function PalettePicker() {
                         {selected === 'Follow trade' && (
                             <span className="float-right flex items-center gap-3 font-medium text-xs">
                                 <span className="flex items-center gap-1.5">
-                                    <span className="size-2 rounded-full bg-[#5be3c3]" />
+                                    <span className="size-2 rounded-full bg-[var(--buy-accent)]" />
                                     Buy
                                 </span>
                                 <span className="flex items-center gap-1.5">
-                                    <span className="size-2 rounded-full bg-[#ff7581]" />
+                                    <span className="size-2 rounded-full bg-[var(--sell-accent)]" />
                                     Sell
                                 </span>
                             </span>
